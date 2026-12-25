@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/raiz" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/preto">
+
+    <FrameLayout android:id="@+id/lugar_web" android:layout_width="match_parent" android:layout_height="match_parent" />
+
+    <ImageView android:id="@+id/tela_carregando" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="@color/preto" android:src="@drawable/caju_abertura" android:scaleType="center" android:contentDescription="Abrindo o SkalaData" android:clickable="true" android:visibility="gone" />
+
+    <ScrollView android:id="@+id/tela_endereco" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="@drawable/fundo_tela" android:fillViewport="true" android:clickable="true" android:visibility="gone">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="28dp">
+            <ImageView android:layout_width="120dp" android:layout_height="120dp" android:src="@drawable/caju_abertura" android:scaleType="centerCrop" android:importantForAccessibility="no" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Onde está o seu SkalaData?" android:textColor="@color/texto" android:textSize="24sp" android:gravity="center" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_marginBottom="22dp"
+                android:text="Digite o endereço que aparece no computador. O celular precisa estar no mesmo Wi-Fi." android:textColor="@color/texto_fraco" android:textSize="15sp" android:gravity="center" />
+            <EditText android:id="@+id/campo_endereco" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/campo"
+                android:hint="192.168.0.10:4390" android:textColorHint="#b5866d" android:textColor="#fff" android:textSize="17sp" android:inputType="textUri" android:imeOptions="actionGo|flagNoExtractUi" android:maxLines="1" android:importantForAutofill="no" />
+            <TextView android:id="@+id/erro_endereco" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textColor="#ffc9a3" android:textSize="15sp" android:accessibilityLiveRegion="polite" android:visibility="gone" />
+            <Button android:id="@+id/bt_conectar" style="@style/Botao" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Conectar" />
+            <Button android:id="@+id/bt_cancelar" style="@style/Botao.Fraco" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Cancelar" android:visibility="gone" />
+        </LinearLayout>
+    </ScrollView>
+
+    <ScrollView android:id="@+id/tela_erro" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="@drawable/fundo_tela" android:fillViewport="true" android:clickable="true" android:visibility="gone">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="28dp">
+            <ImageView android:layout_width="120dp" android:layout_height="120dp" android:src="@drawable/caju_abertura" android:scaleType="centerCrop" android:importantForAccessibility="no" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Não consegui conectar" android:textColor="@color/texto" android:textSize="24sp" android:gravity="center" />
+            <TextView android:id="@+id/texto_erro" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:layout_marginBottom="22dp" android:textColor="@color/texto_fraco" android:textSize="15sp" android:gravity="center" android:accessibilityLiveRegion="polite" />
+            <Button android:id="@+id/bt_tentar" style="@style/Botao" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tentar de novo" />
+            <Button android:id="@+id/bt_trocar" style="@style/Botao.Fraco" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Trocar endereço" />
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout android:id="@+id/visor" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/preto" android:clickable="true" android:visibility="gone">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="8dp" android:gravity="end">
+            <Button android:id="@+id/bt_baixar" style="@style/Botao.Fraco" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingLeft="20dp" android:paddingRight="20dp" android:text="Baixar" />
+            <Button android:id="@+id/bt_fechar" style="@style/Botao.Fraco" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="8dp" android:paddingLeft="20dp" android:paddingRight="20dp" android:text="Fechar" />
+        </LinearLayout>
+        <FrameLayout android:id="@+id/lugar_visor" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    </LinearLayout>
+
+    <FrameLayout android:id="@+id/tela_cheia" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000" android:clickable="true" android:visibility="gone" />
+</FrameLayout>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O Android não deixa liberar http por faixa de IP aqui. Quem barra http fora da rede local é
+     Endereco.java (ao digitar o endereço) e MainActivity (a cada pedido da página).
+     Certificados: só os do sistema, então certificado inválido é sempre recusado. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors><certificates src="system" /></trust-anchors>
+    </base-config>
+</network-security-config>

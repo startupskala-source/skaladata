@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- mesmo fundo de marca/icone.svg; o quadro de 512 ocupa os 72dp visíveis do ícone -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="768" android:viewportHeight="768">
+    <path android:pathData="M0 0H768V768H0z"><aapt:attr name="android:fillColor">
+        <gradient android:type="linear" android:startX="128" android:startY="128" android:endX="640" android:endY="640">
+            <item android:offset="0" android:color="#2d1e13" /><item android:offset="0.5" android:color="#140c06" /><item android:offset="1" android:color="#050302" />
+        </gradient></aapt:attr></path>
+    <path android:pathData="M0 0H768V768H0z"><aapt:attr name="android:fillColor">
+        <gradient android:type="radial" android:centerX="188" android:centerY="168" android:gradientRadius="240">
+            <item android:offset="0" android:color="#5ce58108" /><item android:offset="0.55" android:color="#1ab45301" /><item android:offset="1" android:color="#00b45301" />
+        </gradient></aapt:attr></path>
+    <path android:pathData="M0 0H768V768H0z"><aapt:attr name="android:fillColor">
+        <gradient android:type="radial" android:centerX="598" android:centerY="608" android:gradientRadius="240">
+            <item android:offset="0" android:color="#5ce58108" /><item android:offset="0.55" android:color="#1ab45301" /><item android:offset="1" android:color="#00b45301" />
+        </gradient></aapt:attr></path>
+    <path android:pathData="M0 0H768V768H0z"><aapt:attr name="android:fillColor">
+        <gradient android:type="radial" android:centerX="398" android:centerY="398" android:gradientRadius="215">
+            <item android:offset="0" android:color="#6bfe8f00" /><item android:offset="0.5" android:color="#24db6700" /><item android:offset="1" android:color="#00db6700" />
+        </gradient></aapt:attr></path>
+</vector>

@@ -1,0 +1,47 @@
+plugins { id 'com.android.application' version '9.4.0' }
+
+// Os arquivos temporários vão para fora: o caminho desta pasta pode ser comprido demais para o Windows.
+if (System.getenv('SKALA_BUILD')) layout.buildDirectory = file(System.getenv('SKALA_BUILD'))
+
+def chave = new Properties()
+def arqChave = file('chave/chave.properties')
+if (arqChave.exists()) arqChave.withInputStream { chave.load(it) }
+
+android {
+    namespace = 'com.skaladata.app'
+    compileSdk = 36
+    buildToolsVersion = '36.0.0'
+    defaultConfig {
+        applicationId = 'com.skaladata.app'
+        minSdk = 29      // Android 10: gravação de voz em OGG e pasta Downloads sem pedir permissão
+        targetSdk = 36   // no 37 o Android passa a exigir permissão para falar com a rede local
+        versionCode = 6  // aumente a cada APK novo
+        versionName = '1.0.5'
+    }
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['codigo']
+            res.srcDirs = ['res']
+            assets.srcDirs = ['assets']
+        }
+    }
+    signingConfigs {
+        if (chave.senha) {
+            release { storeFile = file('chave/skaladata.jks'); storePassword = chave.senha; keyAlias = 'skaladata'; keyPassword = chave.senha }
+        }
+    }
+    buildTypes { release { minifyEnabled = false; if (chave.senha) signingConfig = signingConfigs.release } }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds = false }
+}
+
+// O webkit usa só uma classe do androidx.core; o que o core puxa junto fica de fora para o app ser leve.
+configurations.configureEach {
+    ['androidx.lifecycle', 'androidx.interpolator', 'androidx.versionedparcelable', 'androidx.collection', 'androidx.concurrent', 'org.jetbrains.kotlin'].each { exclude group: it }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'androidx.core:core:1.17.0'
+}

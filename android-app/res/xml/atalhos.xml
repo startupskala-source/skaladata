@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="opcoes" android:icon="@mipmap/icone"
+        android:shortcutShortLabel="@string/opcoes" android:shortcutLongLabel="@string/opcoes_longo">
+        <intent android:action="com.skaladata.app.OPCOES"
+            android:targetPackage="com.skaladata.app" android:targetClass="com.skaladata.app.MainActivity" />
+    </shortcut>
+</shortcuts>

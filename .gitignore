@@ -1,0 +1,23 @@
+# dados, chaves e sessão do WhatsApp nunca vão para o GitHub
+data/
+node_modules/
+.env
+.env.*
+!.env.exemplo
+.claude/
+android-app/chave/
+android-app/build/
+android-app/.gradle/
+*.jks
+*.keystore
+*.key
+*.crt
+*.pem
+*.db
+*.db-*
+*.bak
+marca/personagens/
+marca/v1/
+marca/bambu/
+marca/previa.*
+marca/icone-com-flor.*

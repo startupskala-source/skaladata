@@ -1,0 +1,5 @@
+# A chave e a senha NUNCA vão para o git
+chave/
+.gradle/
+build/
+local.properties

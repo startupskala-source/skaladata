@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Tema" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/preto</item>
+        <item name="android:colorPrimary">@color/verde</item>
+        <item name="android:colorAccent">@color/verde_claro</item>
+        <item name="android:statusBarColor">@color/preto</item>
+        <item name="android:navigationBarColor">@color/preto</item>
+        <item name="android:alertDialogTheme">@style/Janela</item>
+        <item name="android:windowSplashScreenBackground">@color/preto</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/caju_abertura</item>
+    </style>
+</resources>
