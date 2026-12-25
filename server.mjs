@@ -219,16 +219,19 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
       exigir(corpo && typeof corpo === 'object' && !Array.isArray(corpo), 'JSON inválido');
     }
     const vazio = !um('SELECT 1 FROM usuarios');
-    if (recurso === 'inicio') return { vazio, usuario: quem(req) };
+    const codigoDono = process.env.CODIGO_DONO || ''; // no servidor: sem ele, quem abrisse a página primeiro viraria o dono
+    if (recurso === 'inicio') return { vazio, usuario: quem(req), ...(vazio && codigoDono ? { codigo: true } : {}) };
     if (recurso === 'criar-dono' && m === 'POST') {
       exigir(vazio, 'O sistema já tem dono', 403);
+      if (codigoDono) { const k = `dono-${ipDe(req) ?? req.socket.remoteAddress}`, t = tentativas.get(k); exigir(!t || t.n < 8 || agora() - t.em > 15 * 60e3, 'Muitas tentativas. Espere 15 minutos', 429); if (hash(String(corpo.codigo ?? '').trim()) !== hash(codigoDono)) { tentativas.set(k, { n: (t?.n ?? 0) + 1, em: agora() }); throw new Falha(403, 'Código de instalação incorreto'); } }
       abrirSessao(res, req, novoUsuario(corpo, 'admin')); return { ok: true };
     }
     if (recurso === 'entrar' && m === 'POST') {
-      const chave = req.socket.remoteAddress, t = tentativas.get(chave);
+      const chave = ipDe(req) ?? req.socket.remoteAddress, t = tentativas.get(chave); // atrás do https, conta por visitante, não pelo endereço da máquina
       exigir(!t || t.n < 8 || agora() - t.em > 15 * 60e3, 'Muitas tentativas. Espere 15 minutos', 429);
       const u = um('SELECT * FROM usuarios WHERE email=?', String(corpo.email ?? '').trim().toLowerCase());
       if (!u || !confere(String(corpo.senha ?? ''), u.senha)) {
+        if (tentativas.size > 5000) tentativas.clear();
         tentativas.set(chave, { n: t && agora() - t.em < 15 * 60e3 ? t.n + 1 : 1, em: agora() });
         throw new Falha(401, 'E-mail ou senha incorretos');
       }
@@ -657,6 +660,5 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { servidor } = criarApp({ banco: process.env.SKALA_DB || join(AQUI, 'data', 'skaladata.db'), cambioSozinho: true, chaves: () => lerEnv(process.env.SKALA_ENV || join(AQUI, '.env')), certificado: () => lerCertificado(join(AQUI, 'data')), correio: () => lerCorreio(process.env.SKALA_ENV || join(AQUI, '.env')) });
   const porta = Number(process.env.PORT) || 4390;
-  servidor.keepAliveTimeout = 65e3; // reaproveita a conexão entre um clique e outro
   servidor.listen(porta, process.env.HOST || '127.0.0.1', () => console.log(`SkalaData em http://localhost:${porta}`));
 }

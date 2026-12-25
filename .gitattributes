@@ -3,3 +3,5 @@
 *.webp binary
 *.apk binary
 *.wav binary
+instalar-servidor.sh text eol=lf
+*.sh text eol=lf
