@@ -26,24 +26,28 @@ export const objecoes = [
 const MUSICA = 'musica,musicas,artista,cantor,cantora,banda,playlist,catalogo,sertanejo,funk,pagode,samba,forro,piseiro,rock,rap,trap,mpb,reggae,eletronica,pop,infantil,louvores,hinos,letra,letras';
 const COMPRA = 'sim,quero,pode,claro,ok,manda,mande,bora,aceito,certo,isso,pix,comprar,gostei,fechado,fechou,faz sentido,resolve,tranquilo,vamos,gera,gere,beleza,blz,top,show,s,ss,dale,partiu,vou querer';
 
-export function funilSolyn({ produto_id, etapa, video }) {
+export function funilSolyn({ produto_id, etapa, video, audios = {} }) {
   const et = (id, n) => { const e = etapa(n); return e ? [{ id, tipo: 'etapa', etapa_id: e }] : []; };
+  // Com áudio na Biblioteca: ele entra no lugar do texto (ou antes de uma pergunta curta). Sem áudio: vai o texto.
+  const som = (id, k = id) => (audios[k] ? [{ id, tipo: 'item', ref: audios[k].ref, antes: 5 }, { id: `ouvir_${id}`, tipo: 'espera', segundos: audios[k].segundos }] : null);
+  const conta = (id, texto) => som(id) ?? [diz(id, texto)];
   const passos = [
     ...et('e1', 'Em conversa'),
-    pergunta('abre', '{Oi|Olá}, *{nome}*! Tudo bem? 🎧\n\nQue bom que você quer conhecer o *Solyn*. Antes de tudo: o seu celular é *Android*?', 720, 'fim'),
+    ...(som('som_abre', 'abre') ?? []), pergunta('abre', audios.abre ? 'O seu celular é *Android*? 📱' : '{Oi|Olá}, *{nome}*! Tudo bem? 🎧\n\nQue bom que você quer conhecer o *Solyn*. Antes de tudo: o seu celular é *Android*?', 720, 'fim'),
     se('a1', IPHONE, 'naoserve'), se('a2', 'golpe,virus,seguro,quanto,valor,preco,custa,como funciona,o que e,gratis,spotify', 'rota'), se('a3', 'nao', 'qualcel'), se('a4', ANDROID, 'quando', 'rota'),
     pergunta('qualcel', 'Qual é o seu celular? Me fala a marca que eu te digo se funciona 📱', 1440, 'fim'), se('a5', IPHONE, 'naoserve'), se('a6', ANDROID, 'quando', 'chama'),
 
     pergunta('quando', 'Boa, *no Android funciona*! 🙌\n\nMe conta uma coisa: quando você mais ouve música?\n\n1️⃣ Trabalhando ou estudando\n2️⃣ Treinando ou correndo\n3️⃣ Em momentos de louvor\n4️⃣ Para relaxar', 1440, 'retoma'),
     se('q0', 'golpe,virus,seguro,quanto,preco,custa,spotify,gratis', 'rota'),
     se('q1', '1,trabalho,trabalhando,trabalhar,estudo,estudando,estudar,servico', 'm1'), se('q2', '2,treino,treinando,treinar,academia,correr,correndo,corrida,caminhada', 'm2'), se('q3', '3,louvor,louvores,gospel,igreja,oracao,adoracao,hinos', 'm3'), se('q4', '4,relaxar,relaxando,dormir,descansar,jazz,casa', 'm4', 'm5'),
-    diz('m1', 'Então esse é para você 💻\n\nToque em *Trabalho* e a música começa, sem perder tempo montando playlist. É só dar o play e focar.'), vai('v1', 'mostra'),
-    diz('m2', 'Então esse é para você 🏃\n\nToque em *Corrida* e a música começa. Guarda o celular no bolso e vai: ela continua com a tela apagada.'), vai('v2', 'mostra'),
-    diz('m3', 'Então esse é para você 🙏\n\nToque em *Gospel* e o louvor começa. De manhã, o Solyn já pode te receber com uma sugestão assim.'), vai('v3', 'mostra'),
-    diz('m4', 'Então esse é para você 🌙\n\nToque em *Jazz* para desacelerar e ligue o *temporizador*: a música para sozinha na hora que você escolher.'), vai('v4', 'mostra'),
-    diz('m5', 'Legal! O Solyn acompanha o seu dia 🕐\n\nEle olha a *hora* e já sugere o som. Tocou, a música começa. Quer outra coisa? É só *buscar pelo nome*.'),
+    ...conta('m1', 'Então esse é para você 💻\n\nToque em *Trabalho* e a música começa, sem perder tempo montando playlist. É só dar o play e focar.'), vai('v1', 'mostra'),
+    ...conta('m2', 'Então esse é para você 🏃\n\nToque em *Corrida* e a música começa. Guarda o celular no bolso e vai: ela continua com a tela apagada.'), vai('v2', 'mostra'),
+    ...conta('m3', 'Então esse é para você 🙏\n\nToque em *Gospel* e o louvor começa. De manhã, o Solyn já pode te receber com uma sugestão assim.'), vai('v3', 'mostra'),
+    ...conta('m4', 'Então esse é para você 🌙\n\nToque em *Jazz* para desacelerar e ligue o *temporizador*: a música para sozinha na hora que você escolher.'), vai('v4', 'mostra'),
+    ...conta('m5', 'Legal! O Solyn acompanha o seu dia 🕐\n\nEle olha a *hora* e já sugere o som. Tocou, a música começa. Quer outra coisa? É só *buscar pelo nome*.'),
     ...(video ? [{ id: 'mostra', tipo: 'midia', arquivo_id: video, texto: '', antes: 4 }, { id: 't1', tipo: 'espera', segundos: 25 }] : [{ id: 'mostra', tipo: 'espera', segundos: 4 }]),
-    ...et('e2', 'Oferta enviada'),
+    ...(som('som_depoimento', 'depoimento') ?? []),
+    ...et('e2', 'Oferta enviada'), ...(som('som_oferta', 'oferta') ?? []),
     pergunta('oferta', '🎧 *Solyn por R$ 19,90*\n\n✅ Você paga *uma vez só*, sem mensalidade\n📲 Recebe o app e o passo a passo *aqui na conversa*\n🛡️ Tem *7 dias* para testar e pedir o dinheiro de volta\n\nQuer que eu gere o seu Pix?', 1440, 'retoma'),
 
     // Toda resposta passa por aqui: objeção primeiro, depois "não", depois a compra. O que ninguém entendeu vai para uma pessoa.
@@ -52,7 +56,7 @@ export function funilSolyn({ produto_id, etapa, video }) {
     se('r2', MUSICA, 'musica'), se('r3', 'depois,pensar,vou ver,mais tarde,amanha,agora nao,sem dinheiro,sem grana,quando eu receber,quando receber,dia 5,dia 10,semana que vem,mes que vem,outro dia', 'depois'),
     se('r4', 'pode mandar,pode gerar,manda o pix,gera o pix,manda ai', 'pagar'), se('r5', 'nao,n,nem,deixa', 'motivo'), se('r6', COMPRA, 'pagar', 'chama'),
 
-    ...objecoes.flatMap(([id, , , texto]) => [pergunta(id, texto, 1440, 'retoma'), vai(`v_${id}`, 'rota')]),
+    ...objecoes.flatMap(([id, , , texto]) => [...(som(id) ? [...som(id), pergunta(`${id}_p`, 'Se isso te deixou mais tranquilo, quer que eu gere o seu Pix?', 1440, 'retoma')] : [pergunta(id, texto, 1440, 'retoma')]), vai(`v_${id}`, 'rota')]),
     pergunta('musica', 'Você *busca pelo nome* e toca 🎵\n\nSó não vou te prometer *todas*: elas vêm do YouTube, e algumas podem não estar disponíveis no Brasil.\n\nMe fala *uma música que não pode faltar* que eu confiro para você antes de pagar?', 1440, 'retoma'), diz('musica2', 'Boa escolha! Vou conferir no app e já te respondo 🔎'), pessoa('p1'),
     pergunta('motivo', 'Sem problema, *{nome}*! Me ajuda só com uma coisa: o que te segurou?\n\n1️⃣ O valor\n2️⃣ Medo de ser golpe\n3️⃣ Já uso outro app\n4️⃣ Não é para mim', 1440, 'fim'),
     se('n1', '1,valor,o valor,preco,dinheiro', 'caro'), se('n2', '2', 'seguro'), se('n3', '3', 'gratis'), se('n4', '4,nao,nenhum,nada,nao e para mim,nao quero', 'tchau', 'rota'),
