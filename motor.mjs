@@ -1,7 +1,7 @@
-import { acharEmail } from './pix.mjs';
+import { acharEmail, comoPagar, pedidoTxt } from './pix.mjs';
 // Motor de mensagens: entrada, envio, fluxos e disparos.
 const JANELA_24H = 24 * 3600 * 1000;
-const MAX_PASSOS = 300;      // trava contra fluxo em loop
+const MAX_PASSOS = 600;      // trava contra fluxo em loop
 const PEDIU_SAIDA = /^(sair|parar|pare|stop|cancelar inscri[cç][aã]o|descadastrar)[.!]?$/i;
 
 export const soDigitos = (t) => String(t ?? '').replace(/\D/g, '');
@@ -175,7 +175,7 @@ export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date
             if (achou) { rodar('UPDATE contatos SET email=? WHERE id=?', achou, contato.id); contato.email = achou; avisar('contatos'); }
             else if (perguntou) { rodar("UPDATE conversas SET status='humano' WHERE id=?", conversa.id); avisar('conversa', conversa.id); return fim('parado'); }
             else {
-              const q = await enviar(conversa.id, 'Boa! Para gerar o seu Pix, me manda o seu melhor e-mail?', 'fluxo'); if (q.status === 'falhou') return fim('parado');
+              const q = await enviar(conversa.id, 'Boa! 🧡 Para gerar o seu Pix, me manda o seu *melhor e-mail*?', 'fluxo'); if (q.status === 'falhou') return fim('parado');
               rodar("UPDATE execucoes SET estado='aguardando', sinal=?, total=total+1, vence_em=?, vence_passo=NULL WHERE id=? AND estado='rodando'", `email:${p.id}`, agora() + 864e5, execId); return;
             }
           }
@@ -363,7 +363,8 @@ export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date
   // Pix caiu: para os lembretes e confirma. Se há um fluxo de "venda aprovada", quem responde é ele.
   async function pixPago(venda, conversaId) {
     if (!conversaId || !um('SELECT 1 FROM conversas WHERE id=?', conversaId) || fluxoDaVenda(venda)) return;
-    rodar("UPDATE conversas SET status='humano' WHERE id=?", conversaId); await enviar(conversaId, montarTexto('Pagamento confirmado, {nome}! ✅ Obrigado pela confiança. Já vou te mandar o acesso.', um('SELECT * FROM contatos WHERE id=?', venda.contato_id)), 'sistema');
+    rodar("UPDATE conversas SET status='humano' WHERE id=?", conversaId); const p = um('SELECT nome FROM produtos WHERE id=?', venda.produto_id);
+    await enviar(conversaId, `${montarTexto('🎉 *Pagamento confirmado, {nome}!*', um('SELECT * FROM contatos WHERE id=?', venda.contato_id))}\n\n${p ? `${pedidoTxt(p.nome, venda.valor)}\n\n` : ''}Obrigado pela confiança! 🧡\nJá vou te mandar o acesso por aqui.`, 'sistema');
   }
   async function vendeu(venda) {
     if (!venda.contato_id || jaTemFluxo.delete(venda.contato_id)) return false;
@@ -377,8 +378,8 @@ export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date
     if (pix?.ligado()) { // a primeira mensagem leva o botão de copiar; o código vai também em texto, para quem não vê o botão
       const v = um('SELECT v.*,c.email FROM conversas v JOIN contatos c ON c.id=v.contato_id WHERE v.id=?', conversaId), x = await pix.gerar({ conversaId, contatoId: v.contato_id, produtoId, email: v.email });
       registrarVenda(v.contato_id, produtoId, 'pendente', v.conexao_id); const pend = um("SELECT id FROM vendas WHERE contato_id=? AND produto_id=? AND status='pendente' AND pag_pedido IS NULL ORDER BY id DESC", v.contato_id, produtoId); if (pend) pix.ligarVenda(x.id, pend.id);
-      const como = 'toque em “Copiar código Pix” e cole no app do seu banco, em Pix copia e cola. Ele vale por 24 horas.\n\nSe o botão não aparecer, copie o código da próxima mensagem.';
-      const r = await enviar(conversaId, texto.replaceAll('{link}', como) || como[0].toUpperCase() + como.slice(1), origem, null, null, { copiar: { botao: 'Copiar código Pix', codigo: x.codigo } });
+      const como = comoPagar(um('SELECT nome FROM produtos WHERE id=?', produtoId).nome, x.valor);
+      const r = await enviar(conversaId, texto.includes('{link}') ? texto.replaceAll('{link}', () => como) : `${texto}\n\n${como}`.trim(), origem, null, null, { copiar: { botao: 'Copiar código Pix', codigo: x.codigo } });
       return r.status === 'falhou' ? r : enviar(conversaId, x.codigo, origem);
     }
     if (!linkPagamento) throw new Error('Os pagamentos não estão ligados');

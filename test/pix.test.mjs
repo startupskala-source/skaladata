@@ -40,7 +40,7 @@ com('Pix pela conversa: código sozinho na mensagem, venda aguarda, paga e avisa
   const v = await s.diz('oi'); assert.equal((await s.cru('POST', `conversas/${v}/cobrar`, { produto_id: 2, texto: 'Aqui' })).s, 400); // falta e-mail
   assert.equal((await s.cru('POST', `conversas/${v}/cobrar`, { produto_id: 2, texto: 'Aqui', email: 'errado' })).s, 400); assert.equal(s.mp.criados, 0);
   await s.api('POST', `conversas/${v}/cobrar`, { produto_id: 2, texto: 'Aqui, {link}', email: 'Ana@Teste.com' });
-  const l = await s.saiu(v); assert.equal(l.at(-1), `${COPIA}ORD00000001`); assert.match(l.at(-2), /^Aqui, toque em “Copiar código Pix”[\s\S]*copie o código da próxima mensagem/);
+  const l = await s.saiu(v); assert.equal(l.at(-1), `${COPIA}ORD00000001`); assert.match(l.at(-2), /^Aqui, 📦 \*Solyn\*\n💰 \*R\$ 19,90\*[\s\S]*Copiar código Pix[\s\S]*próxima mensagem/);
   const p = s.mp.chamadas.find((c) => c.m === 'POST'); assert.equal(p.corpo.total_amount, '19.90'); assert.equal(p.corpo.payer.email, 'ana@teste.com'); assert.equal(p.corpo.transactions.payments[0].payment_method.id, 'pix'); assert.equal(p.h['x-idempotency-key'], p.corpo.external_reference);
   await s.andar(); assert.deepEqual((await s.vendas()).map((x) => [x.valor, x.status]), [[1990, 'pendente']]); assert.equal((await s.api('GET', 'pagamentos')).pixEsperando, 1);
   s.pagar('ORD00000001'); await s.andar(); await s.andar(200000);
@@ -75,7 +75,7 @@ com('x1 inteiro: pede o e-mail, manda o Pix, confirma e entrega o arquivo na con
   const arq = await s.subirArquivo('Solyn.apk'); s.db.prepare("INSERT INTO entregaveis(titulo,slug,conteudo,publicado,arquivo_id) VALUES('Solyn','solyn','x',1,?)").run(arq); s.db.exec('UPDATE produtos SET entregavel_id=1 WHERE id=2');
   instalar(s.db); const fl = await s.api('GET', 'fluxos'); assert.ok(fl.some((f) => f.nome === 'Entrega do Solyn' && !f.ativo));
   for (const f of fl) await s.api('PUT', `fluxos/${f.id}`, { nome: f.nome, gatilho: f.gatilho, palavras: f.palavras, uma_vez: f.uma_vez, conexao_id: f.conexao_id, passos: f.passos, ativo: true });
-  const v = await s.diz('Oi, vi o anúncio do Solyn'); await s.diz('sim, é samsung'); await s.diz('quero sim'); assert.match((await s.saiu(v)).at(-1), /melhor e-mail/); assert.equal(s.mp.criados, 0);
+  const v = await s.diz('Oi, vi o anúncio do Solyn'); await s.diz('sim, é samsung'); await s.diz('treino'); await s.diz('quero sim'); assert.match((await s.saiu(v)).at(-1), /melhor e-mail/); assert.equal(s.mp.criados, 0);
   await s.diz('é ana.souza@example.com.'); assert.ok((await s.saiu(v)).includes(`${COPIA}ORD00000001`)); assert.equal((await s.api('GET', 'contatos'))[0].email, 'ana.souza@example.com');
   s.pagar('ORD00000001'); await s.andar(); await s.andar(); const l = await s.saiu(v);
   assert.equal(l.filter((x) => /Pagamento confirmado/.test(x)).length, 1); assert.match(l.at(-1), /Para instalar no Android/);
@@ -84,8 +84,8 @@ com('x1 inteiro: pede o e-mail, manda o Pix, confirma e entrega o arquivo na con
 });
 
 com('x1 sem e-mail na resposta chama uma pessoa', async (s) => {
-  instalar(s.db); const f = (await s.api('GET', 'fluxos')).find((x) => x.nome === 'X1 do Solyn'); await s.api('PUT', `fluxos/${f.id}`, { nome: f.nome, gatilho: f.gatilho, palavras: f.palavras, uma_vez: f.uma_vez, conexao_id: f.conexao_id, passos: f.passos, ativo: true });
-  const v = await s.diz('solyn'); await s.diz('sim'); await s.diz('quero'); await s.diz('não tenho'); assert.equal((await s.api('GET', `conversas/${v}`)).status, 'humano'); assert.equal(s.mp.criados, 0);
+  instalar(s.db); const f = (await s.api('GET', 'fluxos')).find((x) => x.nome === 'Funil do Solyn'); await s.api('PUT', `fluxos/${f.id}`, { nome: f.nome, gatilho: f.gatilho, palavras: f.palavras, uma_vez: f.uma_vez, conexao_id: f.conexao_id, passos: f.passos, ativo: true });
+  const v = await s.diz('solyn'); await s.diz('sim'); await s.diz('4'); await s.diz('quero'); await s.diz('não tenho'); assert.equal((await s.api('GET', `conversas/${v}`)).status, 'humano'); assert.equal(s.mp.criados, 0);
 });
 
 test('lê a chave do .env e acha o e-mail no meio da frase', () => {

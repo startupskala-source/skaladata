@@ -3,6 +3,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { funilSolyn } from './funil-solyn.mjs';
 
 const SIM = 'sim,quero,pode,claro,ok,manda,bora,aceito,certo,isso,uso,tenho,link,pix,comprar,gostei', DUVIDA = 'duvida,como funciona,funciona,seguro,garantia,golpe,porque,por que';
 const diz = (id, texto) => ({ id, tipo: 'mensagem', texto, antes: 3 }), pergunta = (id, texto, limite, semresposta) => ({ id, tipo: 'pergunta', texto, limite, semresposta, antes: 3 }), se = (id, palavras, entao, senao) => ({ id, tipo: 'condicao', palavras, entao, senao }), pessoa = (id) => ({ id, tipo: 'humano' }), espera = (id, segundos) => ({ id, tipo: 'espera', segundos });
@@ -21,11 +22,11 @@ function fluxo(p) { // p: produto_id, etapa(nome), aberta, serve, naoserve, avis
     se('c7', 'nao,caro,depois,pensar', 'objecao'), se('c8', SIM, 'pagar', 'duvida'),
     { id: 'pagar', tipo: 'cobrar', produto_id: p.produto_id, texto: p.link },
     ...et('e3', 'Aguardando pagamento'),
-    pergunta('pagou', 'Assim que o pagamento cair, eu te aviso aqui. Qualquer dúvida é só chamar.', 60, 'lembra'),
+    pergunta('pagou', 'Qualquer dúvida na hora de pagar, é só me chamar aqui 💬', 60, 'lembra'),
     diz('confere', 'Recebi! Vou conferir se o pagamento entrou e já te respondo.'), pessoa('p1'),
-    pergunta('lembra', 'Oi, {nome}! Conseguiu pagar? Se travou em alguma parte, me fala que eu te ajudo.', 1440, 'ultima'),
+    pergunta('lembra', 'Oi, *{nome}*! 👋 Conseguiu pagar?\n\nSe travou em alguma parte, me fala que eu te ajudo.', 1440, 'ultima'),
     diz('confere2', 'Certo! Vou conferir e já te respondo.'), pessoa('p2'),
-    diz('ultima', 'Oi, {nome}! O seu Pix vale por 24 horas. Se passar, é só me chamar que eu gero outro. Você tem 7 dias para testar e pode pedir o dinheiro de volta. Não vou mais te lembrar, mas pode me chamar quando quiser.'), { id: 'f1', tipo: 'fim' },
+    diz('ultima', 'Oi, *{nome}*! O seu Pix vale por *24 horas* ⏰ Se passar, é só me chamar que eu gero outro.\n\n🛡️ Você tem *7 dias* para testar e pode pedir o dinheiro de volta.\n\nNão vou mais te lembrar, mas pode me chamar quando quiser 🧡'), { id: 'f1', tipo: 'fim' },
     pergunta('objecao', 'Tranquilo, {nome}! Me conta só uma coisa: foi o valor, alguma dúvida ou é melhor ver isso depois?', 1440, 'fim'), pessoa('p3'),
     diz('naoserve', p.avisoNao), { id: 'f2', tipo: 'fim' },
     diz('duvida', 'Boa! Vou chamar uma pessoa para te responder direitinho.'), pessoa('p4'),
@@ -34,26 +35,21 @@ function fluxo(p) { // p: produto_id, etapa(nome), aberta, serve, naoserve, avis
 }
 
 export const fluxos = (ids) => [
-  ids.solyn && { nome: 'X1 do Solyn', gatilho: 'palavra', palavras: 'solyn,app de música,aplicativo de música', passos: fluxo({ produto_id: ids.solyn, etapa: ids.etapa, video: ids.videoSolyn,
-    aberta: '{Oi|Olá}, {nome}! Tudo bem? 🎧\nVi que você quer conhecer o Solyn. O seu celular é Android?', serve: 'android,samsung,galaxy,motorola,moto,xiaomi,redmi,realme', naoserve: 'iphone,ios,apple',
-    avisoNao: 'Que pena, {nome}. O Solyn funciona só em Android, então não quero te vender algo que não vai abrir no seu celular. Se um dia trocar de aparelho, me chama aqui!',
-    mostra: 'Boa, no Android funciona.\n\nO Solyn olha a hora do dia e já sugere o som: você toca no estilo e a música começa. Se quiser outra coisa, é só buscar pelo nome.',
-    oferta: 'O Solyn custa R$ 19,90, uma vez só. Sem mensalidade.\n\nQuer que eu gere o seu Pix?',
-    link: 'Prontinho, {nome}!\n\nPara pagar: {link}' }) },
+  ids.solyn && { nome: 'Funil do Solyn', gatilho: 'palavra', palavras: 'solyn,app de música,aplicativo de música', passos: funilSolyn({ produto_id: ids.solyn, etapa: ids.etapa, video: ids.videoSolyn }) },
   ids.colmeia && { nome: 'X1 do Colmeia', gatilho: 'palavra', palavras: 'colmeia,multilogin,multi login', passos: fluxo({ produto_id: ids.colmeia, etapa: ids.etapa, video: ids.videoColmeia,
     aberta: '{Oi|Olá}, {nome}! Tudo bem? 🐝\nVi que você quer conhecer o Colmeia. Você usa computador com Windows?', serve: 'windows,pc,notebook,computador', naoserve: 'mac,macbook,linux,celular,iphone',
     avisoNao: 'Que pena, {nome}. O Colmeia funciona só em computador com Windows, então não quero te vender algo que não vai abrir aí. Se um dia tiver um, me chama aqui!',
-    mostra: 'Boa, no Windows funciona.\n\nO Colmeia abre várias contas ao mesmo tempo, cada uma no seu próprio perfil. Você não precisa sair de uma para entrar na outra.',
-    oferta: 'O Colmeia custa R$ 29,90, uma vez só. Sem mensalidade.\n\nQuer que eu gere o seu Pix?',
-    link: 'Prontinho, {nome}!\n\nPara pagar: {link}' }) },
+    mostra: 'Boa, *no Windows funciona*! 🙌\n\nO *Colmeia* abre *várias contas ao mesmo tempo*, cada uma no seu próprio perfil. Você não precisa sair de uma para entrar na outra.',
+    oferta: '🐝 *Colmeia por R$ 29,90*\n✅ Você paga *uma vez só*, sem mensalidade\n🛡️ *7 dias* para testar e pedir o dinheiro de volta\n\nQuer que eu gere o seu Pix?',
+    link: 'Prontinho, *{nome}*! 🧡\nO seu pedido já está separado.\n\n{link}' }) },
 ].filter(Boolean);
 
 // Depois do Pix: manda o arquivo e o passo a passo ali mesmo, na conversa.
 export const entregas = (ids) => [
-  ids.solyn && ids.arqSolyn && { nome: 'Entrega do Solyn', gatilho: 'venda', palavras: String(ids.solyn), passos: [diz('a', 'Pagamento confirmado, {nome}! ✅ Obrigado pela confiança.\n\nJá estou te mandando o Solyn.'), { id: 'b', tipo: 'midia', arquivo_id: ids.arqSolyn, texto: '' },
-    diz('c', 'Para instalar no Android:\n\n1. Toque no arquivo Solyn.apk aqui em cima.\n2. O celular vai pedir permissão para instalar. Toque em Configurações, ligue a permissão e volte.\n3. Toque em Instalar e depois em Abrir.\n\nO Solyn não fica na Play Store, então o Android pode mostrar um aviso antes. É normal.'), espera('t', 1800), pergunta('d', 'Oi, {nome}! Conseguiu instalar o Solyn? Se travou em alguma parte, me fala que eu te ajudo.', 2880, 'f'), pessoa('p'), { id: 'f', tipo: 'fim' }] },
-  ids.colmeia && ids.arqColmeia && { nome: 'Entrega do Colmeia', gatilho: 'venda', palavras: String(ids.colmeia), passos: [diz('a', 'Pagamento confirmado, {nome}! ✅ Obrigado pela confiança.\n\nJá estou te mandando o Colmeia.'), { id: 'b', tipo: 'midia', arquivo_id: ids.arqColmeia, texto: '' },
-    diz('c', 'Para instalar no computador com Windows:\n\n1. Abra esta conversa no computador e baixe o arquivo aqui de cima.\n2. Abra o arquivo. O Windows pode avisar que protegeu o computador, porque o programa ainda não tem assinatura digital. Clique em Mais informações e depois em Executar assim mesmo.\n3. Siga a instalação e abra o Colmeia.\n\nNa primeira vez ele leva alguns minutos para preparar o navegador.'), espera('t', 1800), pergunta('d', 'Oi, {nome}! Conseguiu instalar o Colmeia? Se travou em alguma parte, me fala que eu te ajudo.', 2880, 'f'), pessoa('p'), { id: 'f', tipo: 'fim' }] },
+  ids.solyn && ids.arqSolyn && { nome: 'Entrega do Solyn', gatilho: 'venda', palavras: String(ids.solyn), passos: [diz('a', '🎉 *Pagamento confirmado, {nome}!*\n\nObrigado pela confiança! 🧡\nJá estou te mandando o *Solyn* aqui embaixo 👇'), { id: 'b', tipo: 'midia', arquivo_id: ids.arqSolyn, texto: '' },
+    diz('c', '📲 *Para instalar no Android:*\n\n1️⃣ Toque no arquivo *Solyn.apk* aqui em cima.\n2️⃣ O celular vai pedir permissão para instalar. Toque em *Configurações*, ligue a permissão e volte.\n3️⃣ Toque em *Instalar* e depois em *Abrir*.\n\nℹ️ O Solyn não fica na Play Store, então o Android pode mostrar um aviso antes. É normal.'), espera('t', 1800), pergunta('d', 'Oi, *{nome}*! 👋 Conseguiu instalar o *Solyn*?\n\nSe travou em alguma parte, me fala que eu te ajudo.', 2880, 'f'), pessoa('p'), { id: 'f', tipo: 'fim' }] },
+  ids.colmeia && ids.arqColmeia && { nome: 'Entrega do Colmeia', gatilho: 'venda', palavras: String(ids.colmeia), passos: [diz('a', '🎉 *Pagamento confirmado, {nome}!*\n\nObrigado pela confiança! 🧡\nJá estou te mandando o *Colmeia* aqui embaixo 👇'), { id: 'b', tipo: 'midia', arquivo_id: ids.arqColmeia, texto: '' },
+    diz('c', '💻 *Para instalar no computador com Windows:*\n\n1️⃣ Abra esta conversa *no computador* e baixe o arquivo aqui de cima.\n2️⃣ Abra o arquivo. O Windows pode avisar que protegeu o computador, porque o programa ainda não tem assinatura digital. Clique em *Mais informações* e depois em *Executar assim mesmo*.\n3️⃣ Siga a instalação e abra o Colmeia.\n\n⏳ Na primeira vez ele leva alguns minutos para preparar o navegador.'), espera('t', 1800), pergunta('d', 'Oi, *{nome}*! 👋 Conseguiu instalar o *Colmeia*?\n\nSe travou em alguma parte, me fala que eu te ajudo.', 2880, 'f'), pessoa('p'), { id: 'f', tipo: 'fim' }] },
 ].filter(Boolean);
 
 export const respostas = [

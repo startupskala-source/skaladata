@@ -11,6 +11,21 @@ export function lerChavePix(caminho) {
 }
 export const acharEmail = (t) => { const m = String(t ?? '').match(/[^\s,;:<>()"]+@[^\s,;:<>()"]+/); const x = m?.[0].replace(/[.!?]+$/, '').toLowerCase(); return x && emailCerto(x) ? x : null; };
 
+// O que o cliente lê junto do botão: produto, valor, como pagar e o que acontece depois. *assim* vira negrito no WhatsApp.
+const limpo = (t) => String(t ?? '').replace(/[*_~`]/g, '').replace(/\s+/g, ' ').trim(), emReais = (c) => `R$ ${(c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+export const pedidoTxt = (nome, valor) => `📦 *${limpo(nome)}*\n💰 *${emReais(valor)}*, pagamento único`;
+export const comoPagar = (nome, valor) => `${pedidoTxt(nome, valor)}
+
+*Como pagar:*
+1️⃣ Toque em *Copiar código Pix*
+2️⃣ Abra o app do seu banco e escolha *Pix copia e cola*
+3️⃣ Cole o código e confirme
+
+⏰ O código vale por *24 horas*.
+✅ Assim que o pagamento cair, eu te aviso por aqui.
+
+_O botão não apareceu? Copie o código da próxima mensagem_ 👇`;
+
 export function criarPix(db, { buscar = fetch, agora = Date.now, avisar = () => {}, chave = () => '', aoPagar = () => {}, aoEstornar = () => {}, depoisDePagar = async () => {} } = {}) {
   const um = (s, ...a) => db.prepare(s).get(...a), todos = (s, ...a) => db.prepare(s).all(...a), rodar = (s, ...a) => db.prepare(s).run(...a);
   db.exec(`CREATE TABLE IF NOT EXISTS pix(id INTEGER PRIMARY KEY, referencia TEXT NOT NULL UNIQUE, pedido TEXT UNIQUE, codigo TEXT, valor INTEGER NOT NULL, status TEXT NOT NULL, contato_id INTEGER REFERENCES contatos(id) ON DELETE SET NULL, conversa_id INTEGER REFERENCES conversas(id) ON DELETE SET NULL, produto_id INTEGER REFERENCES produtos(id) ON DELETE SET NULL, venda_id INTEGER REFERENCES vendas(id) ON DELETE SET NULL, email TEXT, criado INTEGER NOT NULL, conferir_em INTEGER);

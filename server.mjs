@@ -92,7 +92,7 @@ function validar(tabela, d) {
   if ('ddi' in d) exigir(/^[1-9]\d{0,3}$/.test(d.ddi), 'Código do país inválido');
   if ('limite_dia' in d) exigir(Number.isSafeInteger(d.limite_dia) && d.limite_dia >= 1 && d.limite_dia <= 1000, 'O limite por dia vai de 1 a 1000');
   if ('passos' in d) {
-    exigir(Array.isArray(d.passos) && d.passos.length <= 100, 'Passos inválidos');
+    exigir(Array.isArray(d.passos) && d.passos.length <= 150, 'Passos inválidos');
     for (const p of d.passos) {
       exigir(p && TIPOS_PASSO.includes(p.tipo) && typeof p.id === 'string', 'Passo inválido');
       if (['mensagem', 'pergunta'].includes(p.tipo)) exigir(String(p.texto ?? '').trim(), 'Tem mensagem vazia no fluxo');

@@ -28,9 +28,9 @@ test('base do x1 entra desligada, uma vez só, e não responde ninguém enquanto
 test('x1 do Solyn: pergunta, oferta, link, lembretes e para', async () => {
   const s = await subir();
   try {
-    await ligar(s); const v = await s.diz('Oi, vi o anúncio do Solyn'); assert.match((await s.saiu(v)).at(-1), /^(Oi|Olá), Ana.*[\s\S]*Android\?$/);
-    await s.diz('sim, é samsung'); assert.match((await s.saiu(v)).at(-1), /19,90/); await s.diz('quero sim');
-    const l = await s.saiu(v); assert.match(l.at(-2), /ofsol01/); assert.match(l.at(-1), /pagamento cair/);
+    await ligar(s); const v = await s.diz('Oi, vi o anúncio do Solyn'); assert.match((await s.saiu(v)).at(-1), /^(Oi|Olá), \*Ana\*![\s\S]*\*Android\*\?$/);
+    await s.diz('sim, é samsung'); assert.match((await s.saiu(v)).at(-1), /quando você mais ouve/); await s.diz('no trabalho'); assert.match((await s.saiu(v)).at(-1), /19,90/); await s.diz('quero sim');
+    const l = await s.saiu(v); assert.match(l.at(-2), /ofsol01/); assert.match(l.at(-1), /na hora de pagar/);
     assert.deepEqual((await s.api('GET', 'vendas')).map((x) => [x.valor, x.status]), [[1990, 'pendente']]);
     await s.passar(61); assert.match((await s.saiu(v)).at(-1), /Conseguiu pagar/); await s.passar(1441); assert.match((await s.saiu(v)).at(-1), /Não vou mais te lembrar/);
     const total = (await s.saiu(v)).length; await s.passar(5000); assert.equal((await s.saiu(v)).length, total);

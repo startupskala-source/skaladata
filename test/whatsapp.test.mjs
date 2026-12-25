@@ -176,13 +176,13 @@ test('Pix com botão de copiar: cartão no celular, botão no computador, códig
   try {
     s.abrir(); await s.chega({ texto: 'oi' }); s.db.exec("INSERT INTO produtos(nome,preco,moeda) VALUES('Solyn',1990,'BRL')"); const v = (await s.api('GET', 'conversas')).d[0].id;
     const r = await s.api('POST', `conversas/${v}/cobrar`, { produto_id: 1, texto: 'Prontinho, Rui! Para pagar: {link}', email: 'rui@example.com' }); assert.equal(r.codigo, 200, JSON.stringify(r.d));
-    const [a, b] = s.enviados.slice(-2).map((x) => x.corpo); assert.deepEqual(a.interactive.nativeFlow.buttons, [{ type: 'cta_copy', text: 'Copiar código Pix', code: codigo }]); assert.match(a.interactive.body, /^Prontinho, Rui! Para pagar: toque em/); assert.deepEqual(b, { text: codigo });
+    const [a, b] = s.enviados.slice(-2).map((x) => x.corpo); assert.deepEqual(a.interactive.nativeFlow.buttons, [{ type: 'cta_copy', text: 'Copiar código Pix', code: codigo }]); assert.match(a.interactive.body, /^Prontinho, Rui! Para pagar: 📦 \*Solyn\*/); assert.deepEqual(b, { text: codigo });
     // confere com a biblioteca de verdade o que cada aparelho recebe
     const m = await real.generateWAMessageContent(a, { upload: async () => ({}) });
     const cel = JSON.stringify(real.patchInteractiveMessageForDevice(m, '5511999990000@s.whatsapp.net')), web = JSON.stringify(real.patchInteractiveMessageForDevice(m, '5511999990000:7@s.whatsapp.net'));
     assert.match(cel, /limited_time_offer/); assert.ok(cel.includes(codigo) && cel.includes('Copiar código Pix')); assert.match(web, /cta_copy/); assert.doesNotMatch(web, /limited_time_offer/); assert.ok(web.includes(codigo)); assert.ok(real.getBizNodeForMessage(m));
     // se o cartão falhar, vai o texto
     const sock = s.socks.at(-1), manda = sock.sendMessage; sock.sendMessage = async (j, c, o) => { if (c.interactive) throw new Error('não montou'); return manda(j, c, o); };
-    await s.api('POST', `conversas/${v}/cobrar`, { produto_id: 1, texto: 'De novo: {link}' }); const [c, d] = s.enviados.slice(-2).map((x) => x.corpo); assert.match(c.text, /^De novo: toque/); assert.deepEqual(d, { text: codigo });
+    await s.api('POST', `conversas/${v}/cobrar`, { produto_id: 1, texto: 'De novo: {link}' }); const [c, d] = s.enviados.slice(-2).map((x) => x.corpo); assert.match(c.text, /^De novo: 📦/); assert.deepEqual(d, { text: codigo });
   } finally { s.fechar(); }
 });
