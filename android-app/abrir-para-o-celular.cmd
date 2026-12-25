@@ -5,6 +5,8 @@ cd /d "%~dp0.."
 
 rem Dois SkalaData com os mesmos dados derrubam a sessao do WhatsApp. Se ja houver um aberto, para aqui.
 rem So continua se a conferencia responder "LIVRE"; qualquer duvida, nao abre.
+rem Se estiver ligado sem janela, desliga antes de abrir para o celular.
+node --no-warnings vigia.mjs parar >nul 2>&1
 set "PORTA="
 for /f %%r in ('powershell -NoProfile -Command "if (Get-NetTCPConnection -State Listen -ErrorAction Stop | Where-Object LocalPort -eq 4390) { 'OCUPADA' } else { 'LIVRE' }"') do set "PORTA=%%r"
 if not "%PORTA%"=="LIVRE" (

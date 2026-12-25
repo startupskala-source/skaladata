@@ -2,7 +2,7 @@
 
 Atendimento, funil, fluxos, disparos e métricas para vender no WhatsApp.
 
-- Abrir: dois cliques em `iniciar.cmd` (ou `npm start`) e entrar em http://localhost:4390. Precisa do Node 24 ou mais novo. Na primeira vez ele instala as dependências (Baileys e qrcode).
+- Abrir: dois cliques em `iniciar.cmd`. O sistema liga sem janela (`vigia.mjs` religa se cair) e abre http://localhost:4390. Desligar: `desligar.cmd`. Precisa do Node 24 ou mais novo. Na primeira vez ele instala as dependências (Baileys e qrcode).
 - Testes: `npm test`
 - Dados: `data/skaladata.db` , `data/whatsapp` (sessão do QR) e `data/arquivos` (mídias). Quem tiver essa pasta entra no seu WhatsApp: não compartilhe.
 - Variáveis: `PORT`, `HOST`, `SKALA_DB`, `GRAPH_VERSAO`.
