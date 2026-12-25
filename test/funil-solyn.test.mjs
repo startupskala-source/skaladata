@@ -36,7 +36,7 @@ com('objeção, outra objeção e compra: volta para a venda e gera a cobrança'
 });
 
 com('não vende para iPhone, confere música com uma pessoa, respeita o "não" e o "depois"', async (s) => {
-  assert.match((await s.conversar('é iphone 13')).fim, /só em Android/); assert.match((await s.conversar('não', 'um iphone')).fim, /só em Android/);
+  assert.match((await s.conversar('to com um chaomi')).fim, /quando você mais ouve/); assert.match((await s.conversar('é iphone 13')).fim, /só em Android/); assert.match((await s.conversar('não', 'um iphone')).fim, /só em Android/);
   const m = await s.conversar('sim', '4', 'tem sertanejo?', 'Evidências'); assert.match(m.fim, /conferir no app/); assert.equal(m.situacao, 'humano');
   assert.equal((await s.conversar('sim', '1', 'não quero', '2')).fim, texto.seguro); assert.equal((await s.conversar('sim', '1', 'não', 'o valor')).fim, texto.caro); assert.match((await s.conversar('sim', '1', 'não', 'não é pra mim')).fim, /Obrigado pela sinceridade/);
   assert.match((await s.conversar('sim', '1', 'só quando eu receber')).fim, /sem pressa/); const h = await s.conversar('sim', '1', 'meu cachorro comeu o carregador'); assert.match(h.fim, /uma pessoa te responda/); assert.equal(h.situacao, 'humano');

@@ -35,7 +35,7 @@ function fluxo(p) { // p: produto_id, etapa(nome), aberta, serve, naoserve, avis
 }
 
 export const fluxos = (ids) => [
-  ids.solyn && { nome: 'Funil do Solyn', gatilho: 'palavra', palavras: 'solyn,app de música,aplicativo de música', passos: funilSolyn({ produto_id: ids.solyn, etapa: ids.etapa, video: ids.videoSolyn }) },
+  ids.solyn && { nome: 'Funil do Solyn', gatilho: 'palavra', palavras: 'solyn,solym,solin,solim,soline,solyne,solynn,app de música,aplicativo de música', passos: funilSolyn({ produto_id: ids.solyn, etapa: ids.etapa, video: ids.videoSolyn }) },
   ids.colmeia && { nome: 'X1 do Colmeia', gatilho: 'palavra', palavras: 'colmeia,multilogin,multi login', passos: fluxo({ produto_id: ids.colmeia, etapa: ids.etapa, video: ids.videoColmeia,
     aberta: '{Oi|Olá}, {nome}! Tudo bem? 🐝\nVi que você quer conhecer o Colmeia. Você usa computador com Windows?', serve: 'windows,pc,notebook,computador', naoserve: 'mac,macbook,linux,celular,iphone',
     avisoNao: 'Que pena, {nome}. O Colmeia funciona só em computador com Windows, então não quero te vender algo que não vai abrir aí. Se um dia tiver um, me chama aqui!',

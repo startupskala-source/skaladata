@@ -3,7 +3,7 @@
 const diz = (id, texto) => ({ id, tipo: 'mensagem', texto, antes: 3 }), pergunta = (id, texto, limite, semresposta) => ({ id, tipo: 'pergunta', texto, limite, semresposta, antes: 4 });
 const se = (id, palavras, entao, senao) => ({ id, tipo: 'condicao', palavras, entao, senao }), pessoa = (id) => ({ id, tipo: 'humano' }), vai = (id, para) => se(id, '', para, para);
 
-const IPHONE = 'iphone,ios,apple,ipad', ANDROID = 'sim,android,samsung,galaxy,motorola,moto,xiaomi,redmi,poco,realme,lg,asus,isso,uso,tenho,claro,e sim,s';
+const IPHONE = 'iphone,ifone,aifone,iphon,ios,apple,ipad', ANDROID = 'sim,android,samsung,galaxy,samsumg,sansung,motorola,moto,xiaomi,xiaome,xaomi,chaomi,xiumi,redmi,poco,realme,infinix,tecno,oppo,honor,huawei,nokia,positivo,multilaser,lg,asus,isso,uso,tenho,claro,e sim,s';
 const PIX = 'Quer que eu gere o seu Pix?';
 
 // [id, palavras, o que o Cauê pensa, resposta]. A ordem importa: a primeira que bater responde.

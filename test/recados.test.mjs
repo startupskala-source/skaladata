@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarApp } from '../server.mjs';
+import { montarCarta } from '../correio.mjs';
 
 async function subir() {
   let t = Date.now(), n = 0; const s = { cartas: [], conta: { usuario: 'loja@example.com', senha: 'x', de: 'loja@example.com', nome: 'Outra' }, falhar: null, pedidos: new Map() };
@@ -16,8 +17,9 @@ const com = (nome, f) => test(nome, async () => { const s = await subir(); try {
 
 com('manda o Pix e depois a confirmação, uma vez cada, com o nome do produto', async (s) => {
   await s.cobrar(); await s.cobrar(); await s.andar(); await s.andar(); assert.equal(s.cartas.length, 1);
-  const a = s.cartas[0]; assert.equal(a.para, 'ana@example.com'); assert.equal(a.nome, 'Solyn <1>'); assert.match(a.assunto, /o seu Pix está pronto/); assert.match(a.texto, /R\$ 19,90[\s\S]*000201CODIGOORD00000001/); assert.ok(a.html.includes('000201CODIGOORD00000001')); assert.ok(!a.html.includes('<1>'));
-  s.pagar(); await s.andar(); await s.andar(); assert.equal(s.cartas.length, 2); assert.match(s.cartas[1].assunto, /pagamento confirmado/); assert.ok(!s.cartas[1].html.includes('000201')); assert.deepEqual((await s.api('GET', 'envios')).recados.map((x) => [x.tipo, x.status]), [['pago', 'enviado'], ['pix', 'enviado']]);
+  const a = s.cartas[0]; assert.equal(a.para, 'ana@example.com'); assert.equal(a.nome, 'Solyn <1>'); assert.match(a.assunto, /o seu Pix está pronto/); assert.match(a.texto, /R\$ 19,90[\s\S]*000201CODIGOORD00000001/); assert.ok(a.html.includes('000201CODIGOORD00000001')); assert.ok(!a.html.includes('<1>')); assert.deepEqual(a.imagens.map((i) => i.cid), ['faixa.jpg', 'pix.png']); for (const i of a.imagens) assert.ok(a.html.includes(`cid:${i.cid}`));
+  const cru = montarCarta({ de: 'loja@example.com', ...a }); assert.match(cru, /multipart\/related/); assert.equal((cru.match(/Content-ID:/g) ?? []).length, 2); for (const b of cru.matchAll(/boundary="([^"]+)"/g)) assert.ok(cru.includes(`--${b[1]}--`)); assert.ok(cru.split('\r\n').every((l) => l.length < 300));
+  s.pagar(); await s.andar(); await s.andar(); assert.equal(s.cartas.length, 2); assert.match(s.cartas[1].assunto, /pagamento confirmado/); assert.ok(!s.cartas[1].html.includes('000201')); assert.deepEqual(s.cartas[1].imagens.map((i) => i.cid), ['faixa.jpg']); assert.deepEqual((await s.api('GET', 'envios')).recados.map((x) => [x.tipo, x.status]), [['pago', 'enviado'], ['pix', 'enviado']]);
 });
 com('sem e-mail da loja não guarda recado velho; pagou antes de sair, só vai a confirmação', async (s) => {
   const conta = s.conta; s.conta = {}; await s.cobrar(); s.conta = conta; await s.andar(); assert.equal(s.cartas.length, 0);

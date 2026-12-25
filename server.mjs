@@ -164,7 +164,7 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
   const pagamentos = criarPagamentos(db, { buscar, agora, avisar, credenciais: chaves, endereco: () => um("SELECT valor FROM config WHERE chave='endereco_publico'")?.valor ?? '', certificado, comCertificado,
     aoPagar: (vendaId, produto, cliente, sck) => { vsl.vendeu(sck, vendaId); entregador.pagou(vendaId, produto, cliente); }, aoEstornar: (vendaId) => entregador.estornou(vendaId) });
   const pix = criarPix(db, { buscar, agora, avisar, chave: chavePix, aoGerar: (id) => recados.gerou(id), aoPagar: (vendaId, produto, cliente, conversaId) => { if (conversaId) motor.pararFluxos(conversaId); if (!entregador.falta() && entregador.pagou(vendaId, produto, cliente)) return; recados.pagou(vendaId); }, aoEstornar: (vendaId) => entregador.estornou(vendaId), depoisDePagar: (venda, conversaId) => motor.pixPago(venda, conversaId) });
-  const recados = criarRecados(db, { agora, avisar, correio, ...(mandarEmail ? { mandar: mandarEmail } : {}) });
+  const recados = criarRecados(db, { agora, avisar, correio, numero: (cid) => { const c = db.prepare('SELECT conexao_id FROM conversas WHERE id=?').get(cid ?? 0)?.conexao_id, n = c ? wa.estado(c).numero : null; return /^\d{8,15}$/.test(n ?? '') ? n : null; }, ...(mandarEmail ? { mandar: mandarEmail } : {}) });
   const motor = criarMotor(db, { rastreio, pix, linkPagamento: pagamentos.link, canal: wa, lerArquivo, avisar, agora, buscar, versaoGraph: process.env.GRAPH_VERSAO || 'v26.0' });
   const meta = criarMeta(db, { buscar, agora, avisar, versao: process.env.GRAPH_VERSAO || 'v26.0' });
   const um = (s, ...a) => db.prepare(s).get(...a);
@@ -298,7 +298,7 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
     if (recurso === 'links' && m === 'GET') return rastreio.listar();
     if (recurso === 'envios') {
       if (m === 'GET') return { ...entregador.estado(), ...recados.estado() }; soAdmin(); exigir(m === 'POST', 'Não encontrado', 404);
-      try { if (idTxt === 'testar') await entregador.testar(corpo.para); else await entregador.reenviar(id, corpo.para); } catch (e) { throw new Falha(400, e.message); } return { ok: true };
+      try { if (idTxt === 'testar') await recados.testar(corpo.para); else await entregador.reenviar(id, corpo.para); } catch (e) { throw new Falha(400, e.message); } return { ok: true };
     }
     if (recurso === 'utm' && m === 'GET') return vsl.origens({ dias: Math.min(365, Math.max(1, Math.trunc(Number(url.searchParams.get('dias')) || 30))), video: Number(url.searchParams.get('video')) || null });
     if (recurso === 'vsl') { const r = vsl.painel({ video: id ?? um('SELECT id FROM vsl_videos ORDER BY id DESC')?.id ?? 0, dias: Math.min(365, Math.max(1, Math.trunc(Number(url.searchParams.get('dias')) || 30))), som: url.searchParams.get('som') === '1' }); return r ?? { video: null }; }

@@ -20,9 +20,10 @@ function palavra(t) { // assunto e nomes com acento, em pedaços que cabem na li
   const l = []; let p = ''; for (const c of t) { if (Buffer.byteLength(p + c) > 42) { l.push(p); p = ''; } p += c; } if (p) l.push(p); return l.map((x) => `=?UTF-8?B?${b64(x)}?=`).join('\r\n ');
 }
 const pessoa = (nome, email) => { const n = palavra(nome); return n ? `${n.startsWith('=?') ? n : `"${n.replace(/["\\]/g, '')}"`} <${email}>` : `<${email}>`; };
-export function montarCarta({ de, nome, para, paraNome, assunto, texto, html }, agora = Date.now()) {
-  const f = `skala-${randomUUID()}`, parte = (tipo, t) => `--${f}\r\nContent-Type: ${tipo}; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${dobrar(t)}\r\n`;
-  return [`From: ${pessoa(nome, de)}`, `To: ${pessoa(paraNome, para)}`, `Subject: ${palavra(assunto)}`, `Date: ${new Date(agora).toUTCString().replace('GMT', '+0000')}`, `Message-ID: <${randomUUID()}@${de.split('@')[1]}>`, 'MIME-Version: 1.0', `Content-Type: multipart/alternative; boundary="${f}"`, '', `${parte('text/plain', texto)}${parte('text/html', html)}--${f}--`, ''].join('\r\n');
+export function montarCarta({ de, nome, para, paraNome, assunto, texto, html, imagens = [] }, agora = Date.now()) {
+  // As imagens vão dentro da carta (cid:nome): aparecem sem o cliente precisar liberar.
+  const f = `skala-${randomUUID()}`, junto = `junto-${randomUUID()}`, figura = (i) => `--${junto}\r\nContent-Type: ${i.mime}\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <${i.cid}>\r\nContent-Disposition: inline; filename="${i.cid}"\r\n\r\n${i.dados.toString('base64').replace(/.{76}/g, '$&\r\n')}\r\n`, parte = (tipo, t) => `--${f}\r\nContent-Type: ${tipo}; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${dobrar(t)}\r\n`;
+  return [`From: ${pessoa(nome, de)}`, `To: ${pessoa(paraNome, para)}`, `Subject: ${palavra(assunto)}`, `Date: ${new Date(agora).toUTCString().replace('GMT', '+0000')}`, `Message-ID: <${randomUUID()}@${de.split('@')[1]}>`, 'MIME-Version: 1.0', `Content-Type: multipart/alternative; boundary="${f}"`, '', `${parte('text/plain', texto)}${imagens.length ? `--${f}\r\nContent-Type: multipart/related; boundary="${junto}"\r\n\r\n${parte('text/html', html).replace(f, junto)}${imagens.map(figura).join('')}--${junto}--\r\n` : parte('text/html', html)}--${f}--`, ''].join('\r\n');
 }
 
 const falha = (msg, o) => Object.assign(new Error(msg), o);
