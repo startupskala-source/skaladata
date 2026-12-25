@@ -157,7 +157,7 @@ export function criarWhatsapp({ pasta, carregarLib = () => import('baileys'), ao
 
   async function novoId(id) { const c = ligadas.get(id); return (c?.lib ?? await carregarLib()).generateMessageIDV2(c?.sock?.user?.id); }
 
-  async function enviar(id, { telefone, jid, externoId, texto, midia }) {
+  async function enviar(id, { telefone, jid, externoId, texto, midia, copiar }) {
     const c = ligadas.get(id);
     if (c?.estado !== 'conectado') throw new Error('WhatsApp desconectado');
     if (!jid) {
@@ -174,7 +174,10 @@ export function criarWhatsapp({ pasta, carregarLib = () => import('baileys'), ao
       else corpo = { document: midia.dados, mimetype: /\.apk$/i.test(midia.nome ?? '') ? 'application/vnd.android.package-archive' : midia.mime, fileName: midia.nome, caption: legenda };
     }
     if (midia?.unica && /^(image|video|audio)\//.test(midia.mime)) corpo.viewOnce = true; // o cliente abre uma vez só
-    await c.sock.sendMessage(jid, corpo, { messageId: externoId });
+    // Cartão que copia o código ao tocar. Se o WhatsApp não aceitar montar, vai só o texto.
+    if (copiar && !midia) corpo = { interactive: { body: texto, nativeFlow: { buttons: [{ type: 'cta_copy', text: copiar.botao, code: copiar.codigo }] } } };
+    try { await c.sock.sendMessage(jid, corpo, { messageId: externoId }); }
+    catch (e) { if (!corpo.interactive) throw e; console.error('botão de copiar:', e.message); await c.sock.sendMessage(jid, { text: texto }, { messageId: externoId }); }
     return { jid };
   }
 

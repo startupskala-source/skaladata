@@ -73,7 +73,7 @@ export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date
       if (arquivoId && !midia) throw new Error('O arquivo não existe mais');
       if (conexao.tipo === 'qr') {
         if (!canal) throw new Error('WhatsApp desconectado');
-        const r = await canal.enviar(conexao.id, { telefone: contato.telefone, jid: conversa.jid, externoId: externo, texto, midia });
+        const r = await canal.enviar(conexao.id, { telefone: contato.telefone, jid: conversa.jid, externoId: externo, texto, midia, copiar: jeito?.copiar });
         if (r.jid !== conversa.jid) rodar('UPDATE conversas SET jid=? WHERE id=?', r.jid, conversaId);
       }
       if (conexao.tipo === 'cloud') {
@@ -374,10 +374,11 @@ export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date
 
   // Manda o link de pagamento e deixa a venda aguardando.
   async function cobrar(conversaId, produtoId, texto, origem = 'atendente') {
-    if (pix?.ligado()) { // o código vai sozinho numa mensagem, para o cliente copiar com um toque
+    if (pix?.ligado()) { // a primeira mensagem leva o botão de copiar; o código vai também em texto, para quem não vê o botão
       const v = um('SELECT v.*,c.email FROM conversas v JOIN contatos c ON c.id=v.contato_id WHERE v.id=?', conversaId), x = await pix.gerar({ conversaId, contatoId: v.contato_id, produtoId, email: v.email });
       registrarVenda(v.contato_id, produtoId, 'pendente', v.conexao_id); const pend = um("SELECT id FROM vendas WHERE contato_id=? AND produto_id=? AND status='pendente' AND pag_pedido IS NULL ORDER BY id DESC", v.contato_id, produtoId); if (pend) pix.ligarVenda(x.id, pend.id);
-      const r = await enviar(conversaId, texto.replaceAll('{link}', 'copie o código da próxima mensagem e cole no app do seu banco, em Pix copia e cola. Ele vale por 24 horas.') || 'Copie o código da próxima mensagem e pague no app do seu banco, em Pix copia e cola.', origem);
+      const como = 'toque em “Copiar código Pix” e cole no app do seu banco, em Pix copia e cola. Ele vale por 24 horas.\n\nSe o botão não aparecer, copie o código da próxima mensagem.';
+      const r = await enviar(conversaId, texto.replaceAll('{link}', como) || como[0].toUpperCase() + como.slice(1), origem, null, null, { copiar: { botao: 'Copiar código Pix', codigo: x.codigo } });
       return r.status === 'falhou' ? r : enviar(conversaId, x.codigo, origem);
     }
     if (!linkPagamento) throw new Error('Os pagamentos não estão ligados');

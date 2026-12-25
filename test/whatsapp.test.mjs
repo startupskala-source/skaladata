@@ -169,3 +169,20 @@ test('foto: busca uma vez, guarda, aceita quem não tem e recusa endereço estra
     await s.api('POST', 'fotos', { ids: [1, 2] }); await pausa(100); assert.deepEqual(baixados, ['https://pps.whatsapp.net/a.jpg']);
   } finally { s.fechar(); }
 });
+
+test('Pix com botão de copiar: cartão no celular, botão no computador, código em texto depois e plano B', async () => {
+  const codigo = '00020126580014br.gov.bcb.pix0136b76aa9c2-2ec4-4110-954e-ebfe34f05b61520400005303986540519.905802BR5912TESTE6009Sao Paulo62240520mpqrinter6304C3C0'; let n = 0, pedido = null;
+  const s = await subir({ chavePix: () => 'APP_USR-x', buscar: async (u, o = {}) => { const b = o.body && JSON.parse(o.body); if (b?.external_reference) pedido = b; return { ok: true, status: 200, headers: new Headers(), json: async () => ({ id: `ORD0000000${++n}`, status: 'action_required', external_reference: pedido?.external_reference, total_amount: pedido?.total_amount, transactions: { payments: [{ payment_method: { qr_code: codigo } }] } }) }; } });
+  try {
+    s.abrir(); await s.chega({ texto: 'oi' }); s.db.exec("INSERT INTO produtos(nome,preco,moeda) VALUES('Solyn',1990,'BRL')"); const v = (await s.api('GET', 'conversas')).d[0].id;
+    const r = await s.api('POST', `conversas/${v}/cobrar`, { produto_id: 1, texto: 'Prontinho, Rui! Para pagar: {link}', email: 'rui@example.com' }); assert.equal(r.codigo, 200, JSON.stringify(r.d));
+    const [a, b] = s.enviados.slice(-2).map((x) => x.corpo); assert.deepEqual(a.interactive.nativeFlow.buttons, [{ type: 'cta_copy', text: 'Copiar código Pix', code: codigo }]); assert.match(a.interactive.body, /^Prontinho, Rui! Para pagar: toque em/); assert.deepEqual(b, { text: codigo });
+    // confere com a biblioteca de verdade o que cada aparelho recebe
+    const m = await real.generateWAMessageContent(a, { upload: async () => ({}) });
+    const cel = JSON.stringify(real.patchInteractiveMessageForDevice(m, '5511999990000@s.whatsapp.net')), web = JSON.stringify(real.patchInteractiveMessageForDevice(m, '5511999990000:7@s.whatsapp.net'));
+    assert.match(cel, /limited_time_offer/); assert.ok(cel.includes(codigo) && cel.includes('Copiar código Pix')); assert.match(web, /cta_copy/); assert.doesNotMatch(web, /limited_time_offer/); assert.ok(web.includes(codigo)); assert.ok(real.getBizNodeForMessage(m));
+    // se o cartão falhar, vai o texto
+    const sock = s.socks.at(-1), manda = sock.sendMessage; sock.sendMessage = async (j, c, o) => { if (c.interactive) throw new Error('não montou'); return manda(j, c, o); };
+    await s.api('POST', `conversas/${v}/cobrar`, { produto_id: 1, texto: 'De novo: {link}' }); const [c, d] = s.enviados.slice(-2).map((x) => x.corpo); assert.match(c.text, /^De novo: toque/); assert.deepEqual(d, { text: codigo });
+  } finally { s.fechar(); }
+});

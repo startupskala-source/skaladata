@@ -40,7 +40,7 @@ com('Pix pela conversa: código sozinho na mensagem, venda aguarda, paga e avisa
   const v = await s.diz('oi'); assert.equal((await s.cru('POST', `conversas/${v}/cobrar`, { produto_id: 2, texto: 'Aqui' })).s, 400); // falta e-mail
   assert.equal((await s.cru('POST', `conversas/${v}/cobrar`, { produto_id: 2, texto: 'Aqui', email: 'errado' })).s, 400); assert.equal(s.mp.criados, 0);
   await s.api('POST', `conversas/${v}/cobrar`, { produto_id: 2, texto: 'Aqui, {link}', email: 'Ana@Teste.com' });
-  const l = await s.saiu(v); assert.equal(l.at(-1), `${COPIA}ORD00000001`); assert.match(l.at(-2), /copie o código da próxima mensagem/);
+  const l = await s.saiu(v); assert.equal(l.at(-1), `${COPIA}ORD00000001`); assert.match(l.at(-2), /^Aqui, toque em “Copiar código Pix”[\s\S]*copie o código da próxima mensagem/);
   const p = s.mp.chamadas.find((c) => c.m === 'POST'); assert.equal(p.corpo.total_amount, '19.90'); assert.equal(p.corpo.payer.email, 'ana@teste.com'); assert.equal(p.corpo.transactions.payments[0].payment_method.id, 'pix'); assert.equal(p.h['x-idempotency-key'], p.corpo.external_reference);
   await s.andar(); assert.deepEqual((await s.vendas()).map((x) => [x.valor, x.status]), [[1990, 'pendente']]); assert.equal((await s.api('GET', 'pagamentos')).pixEsperando, 1);
   s.pagar('ORD00000001'); await s.andar(); await s.andar(200000);
