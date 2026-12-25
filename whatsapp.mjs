@@ -171,7 +171,7 @@ export function criarWhatsapp({ pasta, carregarLib = () => import('baileys'), ao
       if (g === 'image') corpo = { image: midia.dados, mimetype: midia.mime, caption: legenda };
       else if (g === 'video') corpo = { video: midia.dados, mimetype: midia.mime, caption: legenda };
       else if (g === 'audio') { const voz = midia.mime === 'audio/ogg' && midia.voz !== false; corpo = { audio: midia.dados, mimetype: voz ? 'audio/ogg; codecs=opus' : midia.mime, ptt: voz }; }
-      else corpo = { document: midia.dados, mimetype: midia.mime, fileName: midia.nome, caption: legenda };
+      else corpo = { document: midia.dados, mimetype: /\.apk$/i.test(midia.nome ?? '') ? 'application/vnd.android.package-archive' : midia.mime, fileName: midia.nome, caption: legenda };
     }
     if (midia?.unica && /^(image|video|audio)\//.test(midia.mime)) corpo.viewOnce = true; // o cliente abre uma vez só
     await c.sock.sendMessage(jid, corpo, { messageId: externoId });

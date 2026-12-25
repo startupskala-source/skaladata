@@ -12,6 +12,7 @@ import { painel, atendimento } from './metricas.mjs';
 import { criarSaidas, EVENTOS } from './saidas.mjs';
 import { criarCambio } from './cambio.mjs';
 import { criarRastreio } from './rastreio.mjs';
+import { acharEmail, criarPix, lerChavePix } from './pix.mjs';
 import { criarPagamentos, lerEnv, lerCertificado } from './pagamentos.mjs';
 import { criarMeta } from './metaads.mjs';
 import { criarWhatsapp } from './whatsapp.mjs';
@@ -107,7 +108,7 @@ function validar(tabela, d) {
   return d;
 }
 
-export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banco === ':memory:' ? join(tmpdir(), `skala-${randomUUID()}`) : dirname(banco), carregarLib, cambioSozinho = false, chaves = () => ({ id: '', segredo: '' }), certificado = () => null, comCertificado, correio = () => ({}), mandarEmail } = {}) {
+export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banco === ':memory:' ? join(tmpdir(), `skala-${randomUUID()}`) : dirname(banco), carregarLib, cambioSozinho = false, chaves = () => ({ id: '', segredo: '' }), chavePix = () => '', certificado = () => null, comCertificado, correio = () => ({}), mandarEmail } = {}) {
   const db = abrirBanco(banco);
   const ouvintes = new Set();
   const avisar = (tipo, id) => {
@@ -161,7 +162,8 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
   const rastreio = criarRastreio(db, { buscar, agora, avisar, versao: process.env.GRAPH_VERSAO || 'v26.0' });
   const pagamentos = criarPagamentos(db, { buscar, agora, avisar, credenciais: chaves, endereco: () => um("SELECT valor FROM config WHERE chave='endereco_publico'")?.valor ?? '', certificado, comCertificado,
     aoPagar: (vendaId, produto, cliente, sck) => { vsl.vendeu(sck, vendaId); entregador.pagou(vendaId, produto, cliente); }, aoEstornar: (vendaId) => entregador.estornou(vendaId) });
-  const motor = criarMotor(db, { rastreio, linkPagamento: pagamentos.link, canal: wa, lerArquivo, avisar, agora, buscar, versaoGraph: process.env.GRAPH_VERSAO || 'v26.0' });
+  const pix = criarPix(db, { buscar, agora, avisar, chave: chavePix, aoPagar: (vendaId, produto, cliente, conversaId) => { if (conversaId) motor.pararFluxos(conversaId); if (!entregador.falta()) entregador.pagou(vendaId, produto, cliente); }, aoEstornar: (vendaId) => entregador.estornou(vendaId), depoisDePagar: (venda, conversaId) => motor.pixPago(venda, conversaId) });
+  const motor = criarMotor(db, { rastreio, pix, linkPagamento: pagamentos.link, canal: wa, lerArquivo, avisar, agora, buscar, versaoGraph: process.env.GRAPH_VERSAO || 'v26.0' });
   const meta = criarMeta(db, { buscar, agora, avisar, versao: process.env.GRAPH_VERSAO || 'v26.0' });
   const um = (s, ...a) => db.prepare(s).get(...a);
   const todos = (s, ...a) => db.prepare(s).all(...a);
@@ -300,10 +302,11 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
     if (recurso === 'vsl') { const r = vsl.painel({ video: id ?? um('SELECT id FROM vsl_videos ORDER BY id DESC')?.id ?? 0, dias: Math.min(365, Math.max(1, Math.trunc(Number(url.searchParams.get('dias')) || 30))), som: url.searchParams.get('som') === '1' }); return r ?? { video: null }; }
     if (recurso === 'pagamentos') {
       const endereco = um("SELECT valor FROM config WHERE chave='endereco_publico'")?.valor ?? '';
-      if (m === 'GET' && !idTxt) return { ...pagamentos.estado(endereco), endereco }; // chave e segredo nunca vão para a tela
+      if (m === 'GET' && !idTxt) return { ...pagamentos.estado(endereco), ...pix.estado(), endereco }; // chave e segredo nunca vão para a tela
       soAdmin();
       try {
-        if (m === 'GET' && idTxt === 'taxa') return { taxa: await pagamentos.taxaCliente() };
+        if (m === 'POST' && idTxt === 'pix') { await pix.testar(); return { ok: true }; }
+        if (m === 'GET' && idTxt === 'taxa') return { taxa: pix.ligado() ? 0 : await pagamentos.taxaCliente() };
         if (m === 'GET' && idTxt === 'saldo') return { ...await pagamentos.saldo(), saques: await pagamentos.saques(), podeSacar: pagamentos.podeSacar(), painel: 'https://app.cakto.com.br/dashboard' };
         if (m === 'POST' && idTxt === 'sacar') {
           const chave = `saque-${eu.id}`, t = tentativas.get(chave); exigir(!t || t.n < 5 || agora() - t.em > 15 * 60e3, 'Muitas tentativas. Espere 15 minutos', 429);
@@ -348,9 +351,11 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
       }
       if (acao === 'enviar') { const t = String(corpo.texto ?? '').trim(); exigir((t || corpo.arquivo_id) && t.length <= 4096, 'Escreva a mensagem (até 4096 letras)'); return motor.atenderPessoa(id, t, eu.id, corpo.arquivo_id || null); }
       if (acao === 'cobrar') {
-        const t = String(corpo.texto ?? '').trim(); exigir(t.length <= 3500, 'Mensagem muito grande'); let l; try { l = pagamentos.link(Number(corpo.produto_id) || 0, id); } catch (e) { throw new Falha(400, e.message); }
+        const t = String(corpo.texto ?? '').trim(); exigir(t.length <= 3500, 'Mensagem muito grande'); let l = null;
+        if (pix.ligado()) { const mail = corpo.email ? acharEmail(corpo.email) : null; exigir(mail || !corpo.email, 'Confira o e-mail do cliente'); if (mail) rodar('UPDATE contatos SET email=? WHERE id=?', mail, v.contato_id); exigir(contato(v.contato_id).email, 'Preencha o e-mail do cliente: o Pix precisa dele'); }
+        else try { l = pagamentos.link(Number(corpo.produto_id) || 0, id); } catch (e) { throw new Falha(400, e.message); }
         motor.pararFluxos(id); rodar("UPDATE conversas SET status='humano', atendente_id=?, nao_lidas=0 WHERE id=?", eu.id, id);
-        return { ...await motor.cobrar(id, Number(corpo.produto_id), t), link: l };
+        try { return { ...await motor.cobrar(id, Number(corpo.produto_id), t), link: l }; } catch (e) { throw new Falha(400, e.message); }
       }
       if (acao === 'fluxo') { exigir(um('SELECT 1 FROM fluxos WHERE id=?', Number(corpo.fluxo_id)), 'Escolha um fluxo'); await motor.iniciarFluxo(Number(corpo.fluxo_id), id); return { ok: true }; }
       if (acao === 'item') { try { return await motor.mandarItem(id, corpo.ref, eu.id); } catch (e) { throw new Falha(400, e.message); } }
@@ -409,6 +414,7 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
       let cid = id;
       if (id) rodar("UPDATE contatos SET nome_de=CASE WHEN nome<>? THEN 'manual' ELSE nome_de END,nome=?,telefone=?,etapa_id=?,consentimento=?,notas=?,campanha_id=? WHERE id=?", args[0], ...args, id);
       else cid = Number(rodar('INSERT INTO contatos(nome,telefone,etapa_id,consentimento,notas,campanha_id,criado) VALUES(?,?,?,?,?,?,?)', ...args, agora()).lastInsertRowid);
+      if ('email' in corpo) { const m = String(corpo.email ?? '').trim(), x = m ? acharEmail(m) : null; exigir(!m || x === m.toLowerCase(), 'O e-mail está errado'); rodar('UPDATE contatos SET email=? WHERE id=?', x, cid); }
       if (Array.isArray(corpo.etiquetas)) {
         const antes = new Set(todos('SELECT etiqueta_id FROM contato_etiquetas WHERE contato_id=?', cid).map((x) => x.etiqueta_id)), novas = corpo.etiquetas.map(Number).filter((x) => !antes.has(x));
         setImmediate(async () => { for (const x of novas) await motor.recebeuEtiqueta(cid, x).catch((er) => console.error('etiqueta:', er.message)); });
@@ -470,7 +476,7 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
     if (t) {
       if (m === 'GET') return todos(`SELECT *${recurso === 'fluxos' ? ",(SELECT COUNT(DISTINCT conversa_id) FROM execucoes e WHERE e.fluxo_id=fluxos.id) pessoas,(SELECT COUNT(*) FROM execucoes e WHERE e.fluxo_id=fluxos.id AND estado IN('rodando','aguardando')) andando" : recurso === 'itens' ? ',(SELECT mime FROM arquivos a WHERE a.id=arquivo_id) mime,(SELECT tamanho FROM arquivos a WHERE a.id=arquivo_id) tamanho,(SELECT nome FROM arquivos a WHERE a.id=arquivo_id) arquivo_nome' : recurso === 'produtos' ? ",(SELECT COUNT(*) FROM vendas v WHERE v.produto_id=produtos.id AND v.status='paga') vendidos" : ''} FROM ${recurso} ORDER BY ${t.ordem}`).map((l) => {
         if (recurso === 'fluxos') l.passos = JSON.parse(l.passos);
-        if (recurso === 'produtos') l.link_pagamento = pagamentos.linkGeral(l);
+        if (recurso === 'produtos') { l.link_pagamento = pix.ligado() ? null : pagamentos.linkGeral(l); l.cobravel = pix.ligado() ? l.moeda === 'BRL' && l.preco >= 100 : !!l.pag_oferta; }
         if (['ganchos', 'saidas'].includes(recurso) && eu.papel !== 'admin') { delete l.segredo; delete l.url; }
         if (recurso === 'conexoes') { if (l.tipo === 'qr') { const { qr, ...e } = wa.estado(l.id); l.wa = e; } l.tem_token = !!l.token; l.tem_segredo = !!l.app_secret; delete l.token; delete l.app_secret; if (eu.papel !== 'admin') delete l.verify_token; }
         return l;
@@ -507,7 +513,7 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
       }
       if (recurso === 'produtos' && d.imagem_id) exigir(/^image\//.test(um('SELECT mime FROM arquivos WHERE id=?', String(d.imagem_id))?.mime ?? ''), 'Escolha uma imagem JPG ou PNG');
       if (recurso === 'produtos' && id) {
-        const p = um('SELECT * FROM produtos WHERE id=?', id); if (p?.pag_nosso && ['nome', 'preco', 'moeda', 'descricao'].some((k) => k in d && d[k] !== p[k])) { soAdmin(); try { await pagamentos.mudarProduto(id, d); } catch (e) { throw new Falha(400, `Não mudei. ${e.message}`); } }
+        const p = um('SELECT * FROM produtos WHERE id=?', id); if (!pix.ligado() && p?.pag_nosso && ['nome', 'preco', 'moeda', 'descricao'].some((k) => k in d && d[k] !== p[k])) { soAdmin(); try { await pagamentos.mudarProduto(id, d); } catch (e) { throw new Falha(400, `Não mudei. ${e.message}`); } }
       }
       const ks = Object.keys(d); exigir(ks.length, 'Nada para salvar');
       let rid = id;
@@ -648,17 +654,17 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
     const r = await motor.enviar(motor.acharConversa(um('SELECT id FROM contatos WHERE telefone=?', numero).id, conexaoId).id, texto, 'sistema');
     if (r.erro) throw new Error(r.erro);
   } });
-  const relogio = setInterval(() => { motor.girar(); rastreio.girar().catch((e) => console.error('conversões:', e.message)); saidas.girar().catch((e) => console.error('saídas:', e.message)); entregador.girar().catch((e) => console.error('entrega:', e.message)); }, 1000), relogioMeta = setInterval(() => meta.conferir(), 60e3);
+  const relogio = setInterval(() => { motor.girar(); pix.girar().catch((e) => console.error('pix:', e.message)); rastreio.girar().catch((e) => console.error('conversões:', e.message)); saidas.girar().catch((e) => console.error('saídas:', e.message)); entregador.girar().catch((e) => console.error('entrega:', e.message)); }, 1000), relogioMeta = setInterval(() => meta.conferir(), 60e3);
   meta.conferir(); rastreio.limpar(); vsl.limpar(); const relogioLimpeza = setInterval(() => { rastreio.limpar(); vsl.limpar(); }, 6 * 3600e3);
   const relogioCambio = cambioSozinho ? setInterval(() => cambio.conferir(ouvintes.size > 0), 5e3) : null; if (cambioSozinho) cambio.conferir(true);
   servidor.on('close', () => { clearInterval(relogio); clearInterval(relogioMeta); clearInterval(relogioCambio); clearInterval(relogioLimpeza); wa.fechar(); });
   for (const x of todos("SELECT id FROM conexoes WHERE tipo='qr' AND ativo=1")) if (wa.temSessao(x.id)) wa.ligar(x.id);
   servidor.keepAliveTimeout = 65e3; // com o computador carregado, 5 s derrubava conexões paradas
-  return { servidor, motor, db, wa, meta, saidas, cambio, rastreio, pagamentos, entregador, vsl };
+  return { servidor, motor, pix, db, wa, meta, saidas, cambio, rastreio, pagamentos, entregador, vsl };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { servidor } = criarApp({ banco: process.env.SKALA_DB || join(AQUI, 'data', 'skaladata.db'), cambioSozinho: true, chaves: () => lerEnv(process.env.SKALA_ENV || join(AQUI, '.env')), certificado: () => lerCertificado(join(AQUI, 'data')), correio: () => lerCorreio(process.env.SKALA_ENV || join(AQUI, '.env')) });
+  const { servidor } = criarApp({ banco: process.env.SKALA_DB || join(AQUI, 'data', 'skaladata.db'), cambioSozinho: true, chaves: () => lerEnv(process.env.SKALA_ENV || join(AQUI, '.env')), chavePix: () => lerChavePix(process.env.SKALA_ENV || join(AQUI, '.env')), certificado: () => lerCertificado(join(AQUI, 'data')), correio: () => lerCorreio(process.env.SKALA_ENV || join(AQUI, '.env')) });
   const porta = Number(process.env.PORT) || 4390;
   servidor.listen(porta, process.env.HOST || '127.0.0.1', () => console.log(`SkalaData em http://localhost:${porta}`));
 }

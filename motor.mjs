@@ -1,3 +1,4 @@
+import { acharEmail } from './pix.mjs';
 // Motor de mensagens: entrada, envio, fluxos e disparos.
 const JANELA_24H = 24 * 3600 * 1000;
 const MAX_PASSOS = 300;      // trava contra fluxo em loop
@@ -30,7 +31,7 @@ export function casa(regra, texto, palavras) {
   return contemPalavra(texto, palavras);
 }
 
-export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date.now, sortear = Math.random, canal = null, lerArquivo = () => null, rastreio = null, linkPagamento = null, versaoGraph = 'v26.0' } = {}) {
+export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date.now, sortear = Math.random, canal = null, lerArquivo = () => null, rastreio = null, linkPagamento = null, pix = null, versaoGraph = 'v26.0' } = {}) {
   const um = (sql, ...a) => db.prepare(sql).get(...a);
   const todos = (sql, ...a) => db.prepare(sql).all(...a);
   const rodar = (sql, ...a) => db.prepare(sql).run(...a);
@@ -169,6 +170,15 @@ export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date
         } else if (p.tipo === 'venda') {
           registrarVenda(contato.id, Number(p.produto_id), 'pendente', conversa.conexao_id); ir(seguinte);
         } else if (p.tipo === 'cobrar') {
+          if (pix?.ligado() && !contato.email) { // o Pix precisa do e-mail de quem paga: pega da última resposta ou pergunta uma vez
+            const achou = acharEmail(ex.resposta), perguntou = ex.sinal === `email:${p.id}`;
+            if (achou) { rodar('UPDATE contatos SET email=? WHERE id=?', achou, contato.id); contato.email = achou; avisar('contatos'); }
+            else if (perguntou) { rodar("UPDATE conversas SET status='humano' WHERE id=?", conversa.id); avisar('conversa', conversa.id); return fim('parado'); }
+            else {
+              const q = await enviar(conversa.id, 'Boa! Para gerar o seu Pix, me manda o seu melhor e-mail?', 'fluxo'); if (q.status === 'falhou') return fim('parado');
+              rodar("UPDATE execucoes SET estado='aguardando', sinal=?, total=total+1, vence_em=?, vence_passo=NULL WHERE id=? AND estado='rodando'", `email:${p.id}`, agora() + 864e5, execId); return;
+            }
+          }
           const r = await cobrar(conversa.id, Number(p.produto_id), montarTexto(p.texto ?? '', contato, ex.resposta), 'fluxo').catch((e) => ({ status: 'falhou', erro: e.message }));
           if (r.status === 'falhou') { // sem link não dá para vender: uma pessoa assume
             rodar("UPDATE conversas SET status='humano' WHERE id=?", conversa.id); avisar('conversa', conversa.id); console.error('link de pagamento:', r.erro); return fim('parado');
@@ -347,17 +357,29 @@ export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date
     await iniciarFluxo(f.id, v.id); return true;
   }
   // Venda aprovada: começa o fluxo do produto; sem um só dele, o que vale para qualquer produto.
-  async function vendeu(venda) {
-    if (!venda.contato_id || jaTemFluxo.delete(venda.contato_id)) return false;
-    const f = um(`SELECT f.id,v.id conversa FROM fluxos f JOIN conversas v ON v.contato_id=? AND (f.conexao_id IS NULL OR f.conexao_id=v.conexao_id)
+  const fluxoDaVenda = (venda) => um(`SELECT f.id,v.id conversa FROM fluxos f JOIN conversas v ON v.contato_id=? AND (f.conexao_id IS NULL OR f.conexao_id=v.conexao_id)
       WHERE f.ativo=1 AND f.gatilho='venda' AND f.palavras IN('',?) AND NOT(f.uma_vez=1 AND EXISTS(SELECT 1 FROM execucoes e JOIN conversas x ON x.id=e.conversa_id WHERE e.fluxo_id=f.id AND x.contato_id=v.contato_id))
       ORDER BY f.palavras='', f.id, v.conexao_id IS ? DESC, v.ultima_em DESC LIMIT 1`, venda.contato_id, String(venda.produto_id ?? ''), venda.conexao_id);
+  // Pix caiu: para os lembretes e confirma. Se há um fluxo de "venda aprovada", quem responde é ele.
+  async function pixPago(venda, conversaId) {
+    if (!conversaId || !um('SELECT 1 FROM conversas WHERE id=?', conversaId) || fluxoDaVenda(venda)) return;
+    rodar("UPDATE conversas SET status='humano' WHERE id=?", conversaId); await enviar(conversaId, montarTexto('Pagamento confirmado, {nome}! ✅ Obrigado pela confiança. Já vou te mandar o acesso.', um('SELECT * FROM contatos WHERE id=?', venda.contato_id)), 'sistema');
+  }
+  async function vendeu(venda) {
+    if (!venda.contato_id || jaTemFluxo.delete(venda.contato_id)) return false;
+    const f = fluxoDaVenda(venda);
     if (!f) return false;
     await iniciarFluxo(f.id, f.conversa); return true;
   }
 
   // Manda o link de pagamento e deixa a venda aguardando.
   async function cobrar(conversaId, produtoId, texto, origem = 'atendente') {
+    if (pix?.ligado()) { // o código vai sozinho numa mensagem, para o cliente copiar com um toque
+      const v = um('SELECT v.*,c.email FROM conversas v JOIN contatos c ON c.id=v.contato_id WHERE v.id=?', conversaId), x = await pix.gerar({ conversaId, contatoId: v.contato_id, produtoId, email: v.email });
+      registrarVenda(v.contato_id, produtoId, 'pendente', v.conexao_id); const pend = um("SELECT id FROM vendas WHERE contato_id=? AND produto_id=? AND status='pendente' AND pag_pedido IS NULL ORDER BY id DESC", v.contato_id, produtoId); if (pend) pix.ligarVenda(x.id, pend.id);
+      const r = await enviar(conversaId, texto.replaceAll('{link}', 'copie o código da próxima mensagem e cole no app do seu banco, em Pix copia e cola. Ele vale por 24 horas.') || 'Copie o código da próxima mensagem e pague no app do seu banco, em Pix copia e cola.', origem);
+      return r.status === 'falhou' ? r : enviar(conversaId, x.codigo, origem);
+    }
     if (!linkPagamento) throw new Error('Os pagamentos não estão ligados');
     const v = um('SELECT * FROM conversas WHERE id=?', conversaId), l = linkPagamento(produtoId, conversaId);
     const r = await enviar(conversaId, texto.includes('{link}') ? texto.replaceAll('{link}', l) : `${texto}\n\n${l}`.trim(), origem);
@@ -443,5 +465,5 @@ export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date
     } finally { girando = false; }
   }
 
-  return { acharItem, mandarItem, vendeu, cobrar, recebeuEtiqueta, gancho, nomear, importar, receber, enviar, atenderPessoa, iniciarFluxo, pararFluxos, criarDisparo, girar, acharConversa };
+  return { acharItem, mandarItem, vendeu, pixPago, cobrar, recebeuEtiqueta, gancho, nomear, importar, receber, enviar, atenderPessoa, iniciarFluxo, pararFluxos, criarDisparo, girar, acharConversa };
 }

@@ -12,3 +12,11 @@ WhatsApp oficial: em Ajustes, crie a conexão com o ID do número, o token e a c
 Entrega por e-mail: em Entregáveis, crie a página e envie o arquivo. No produto, escolha o entregável e marque "Mandar o entregável por e-mail". No `.env`, preencha `EMAIL_USUARIO` e `EMAIL_SENHA` (no Gmail, uma senha de app); para outro provedor, use também `EMAIL_SERVIDOR` e `EMAIL_PORTA`. Cada comprador recebe um link só dele, que para de abrir se a venda for estornada.
 
 VSL: na tela VSL, cadastre o vídeo e copie o endereço do medidor para o `config.js` da página. O sistema precisa estar em um endereço https.
+
+## Receber por Pix (Mercado Pago)
+
+1. Cadastre uma chave Pix no aplicativo do Mercado Pago.
+2. Em https://www.mercadopago.com.br/developers/panel/app crie uma aplicação (pagamentos online, Checkout Transparente, API Orders) e copie o Access Token das credenciais de produção.
+3. Cole em `MP_ACCESS_TOKEN=`, no arquivo `.env`, e salve. Não precisa reiniciar. Em Vendas, clique em “Conferir chave do Pix”.
+
+O SkalaData pergunta ao Mercado Pago se o Pix foi pago, então funciona sem endereço na internet. Ele precisa estar ligado para confirmar.

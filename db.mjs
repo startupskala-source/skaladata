@@ -59,6 +59,7 @@ export function abrirBanco(arquivo) {
   db.exec(`CREATE TABLE IF NOT EXISTS meta_conta(id INTEGER PRIMARY KEY CHECK(id=1), conta TEXT NOT NULL, token TEXT NOT NULL, nome TEXT, moeda TEXT, fuso TEXT, sincronizado_em INTEGER, completo_em INTEGER, tentado_em INTEGER, erro TEXT);
   CREATE TABLE IF NOT EXISTS meta_dias(campanha_id INTEGER NOT NULL REFERENCES campanhas(id) ON DELETE CASCADE, dia TEXT NOT NULL, gasto INTEGER NOT NULL, cliques INTEGER NOT NULL, visitas INTEGER NOT NULL, ics INTEGER NOT NULL, conversas INTEGER NOT NULL, PRIMARY KEY(campanha_id,dia))`);
   coluna('contatos', 'nome_de', 'TEXT');
+  coluna('contatos', 'email', 'TEXT');
   coluna('fluxos', 'conexao_id', 'INTEGER REFERENCES conexoes(id) ON DELETE SET NULL'); // vazio = todas
   coluna('fluxos', 'mudado', 'INTEGER');
   coluna('execucoes', 'vence_em', 'INTEGER'); // prazo da pergunta e para onde ir se ninguém responder

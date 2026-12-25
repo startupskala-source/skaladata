@@ -17,15 +17,15 @@ function fluxo(p) { // p: produto_id, etapa(nome), aberta, serve, naoserve, avis
     ...et('e2', 'Oferta enviada'),
     pergunta('oferta', p.oferta, 1440, 'retoma'),
     se('c4', 'nao,caro,depois,pensar,agora nao', 'objecao'), se('c5', DUVIDA, 'duvida'), se('c6', SIM, 'pagar', 'duvida'),
-    pergunta('retoma', 'Oi, {nome}! Ficou alguma dúvida? Se quiser, eu te mando o link do Pix agora.', 1440, 'fim'),
+    pergunta('retoma', 'Oi, {nome}! Ficou alguma dúvida? Se quiser, eu gero o seu Pix agora.', 1440, 'fim'),
     se('c7', 'nao,caro,depois,pensar', 'objecao'), se('c8', SIM, 'pagar', 'duvida'),
     { id: 'pagar', tipo: 'cobrar', produto_id: p.produto_id, texto: p.link },
     ...et('e3', 'Aguardando pagamento'),
-    pergunta('pagou', 'Quando pagar, me avisa aqui que eu confiro e libero para você.', 60, 'lembra'),
+    pergunta('pagou', 'Assim que o pagamento cair, eu te aviso aqui. Qualquer dúvida é só chamar.', 60, 'lembra'),
     diz('confere', 'Recebi! Vou conferir se o pagamento entrou e já te respondo.'), pessoa('p1'),
     pergunta('lembra', 'Oi, {nome}! Conseguiu pagar? Se travou em alguma parte, me fala que eu te ajudo.', 1440, 'ultima'),
     diz('confere2', 'Certo! Vou conferir e já te respondo.'), pessoa('p2'),
-    diz('ultima', 'Oi, {nome}! Passando só para avisar que o seu link ainda está aqui, se quiser. Você tem 7 dias para testar e pode pedir o dinheiro de volta. Não vou mais te lembrar, mas pode me chamar quando quiser.'), { id: 'f1', tipo: 'fim' },
+    diz('ultima', 'Oi, {nome}! O seu Pix vale por 24 horas. Se passar, é só me chamar que eu gero outro. Você tem 7 dias para testar e pode pedir o dinheiro de volta. Não vou mais te lembrar, mas pode me chamar quando quiser.'), { id: 'f1', tipo: 'fim' },
     pergunta('objecao', 'Tranquilo, {nome}! Me conta só uma coisa: foi o valor, alguma dúvida ou é melhor ver isso depois?', 1440, 'fim'), pessoa('p3'),
     diz('naoserve', p.avisoNao), { id: 'f2', tipo: 'fim' },
     diz('duvida', 'Boa! Vou chamar uma pessoa para te responder direitinho.'), pessoa('p4'),
@@ -38,14 +38,22 @@ export const fluxos = (ids) => [
     aberta: '{Oi|Olá}, {nome}! Tudo bem? 🎧\nVi que você quer conhecer o Solyn. O seu celular é Android?', serve: 'android,samsung,galaxy,motorola,moto,xiaomi,redmi,realme', naoserve: 'iphone,ios,apple',
     avisoNao: 'Que pena, {nome}. O Solyn funciona só em Android, então não quero te vender algo que não vai abrir no seu celular. Se um dia trocar de aparelho, me chama aqui!',
     mostra: 'Boa, no Android funciona.\n\nO Solyn olha a hora do dia e já sugere o som: você toca no estilo e a música começa. Se quiser outra coisa, é só buscar pelo nome.',
-    oferta: 'O Solyn custa R$ 19,90, uma vez só. Sem mensalidade.\n\nQuer que eu te mande o link do Pix?',
-    link: 'Prontinho, {nome}! É só pagar por aqui:\n{link}\n\nO total fica R$ 20,89, porque o sistema de pagamento soma R$ 0,99 de taxa. Coloque o seu e-mail certo, tá?' }) },
+    oferta: 'O Solyn custa R$ 19,90, uma vez só. Sem mensalidade.\n\nQuer que eu gere o seu Pix?',
+    link: 'Prontinho, {nome}!\n\nPara pagar: {link}' }) },
   ids.colmeia && { nome: 'X1 do Colmeia', gatilho: 'palavra', palavras: 'colmeia,multilogin,multi login', passos: fluxo({ produto_id: ids.colmeia, etapa: ids.etapa, video: ids.videoColmeia,
     aberta: '{Oi|Olá}, {nome}! Tudo bem? 🐝\nVi que você quer conhecer o Colmeia. Você usa computador com Windows?', serve: 'windows,pc,notebook,computador', naoserve: 'mac,macbook,linux,celular,iphone',
     avisoNao: 'Que pena, {nome}. O Colmeia funciona só em computador com Windows, então não quero te vender algo que não vai abrir aí. Se um dia tiver um, me chama aqui!',
     mostra: 'Boa, no Windows funciona.\n\nO Colmeia abre várias contas ao mesmo tempo, cada uma no seu próprio perfil. Você não precisa sair de uma para entrar na outra.',
-    oferta: 'O Colmeia custa R$ 29,90, uma vez só. Sem mensalidade.\n\nQuer que eu te mande o link do Pix?',
-    link: 'Prontinho, {nome}! É só pagar por aqui:\n{link}\n\nO total fica R$ 30,89, porque o sistema de pagamento soma R$ 0,99 de taxa. Coloque o seu e-mail certo, tá?' }) },
+    oferta: 'O Colmeia custa R$ 29,90, uma vez só. Sem mensalidade.\n\nQuer que eu gere o seu Pix?',
+    link: 'Prontinho, {nome}!\n\nPara pagar: {link}' }) },
+].filter(Boolean);
+
+// Depois do Pix: manda o arquivo e o passo a passo ali mesmo, na conversa.
+export const entregas = (ids) => [
+  ids.solyn && ids.arqSolyn && { nome: 'Entrega do Solyn', gatilho: 'venda', palavras: String(ids.solyn), passos: [diz('a', 'Pagamento confirmado, {nome}! ✅ Obrigado pela confiança.\n\nJá estou te mandando o Solyn.'), { id: 'b', tipo: 'midia', arquivo_id: ids.arqSolyn, texto: '' },
+    diz('c', 'Para instalar no Android:\n\n1. Toque no arquivo Solyn.apk aqui em cima.\n2. O celular vai pedir permissão para instalar. Toque em Configurações, ligue a permissão e volte.\n3. Toque em Instalar e depois em Abrir.\n\nO Solyn não fica na Play Store, então o Android pode mostrar um aviso antes. É normal.'), espera('t', 1800), pergunta('d', 'Oi, {nome}! Conseguiu instalar o Solyn? Se travou em alguma parte, me fala que eu te ajudo.', 2880, 'f'), pessoa('p'), { id: 'f', tipo: 'fim' }] },
+  ids.colmeia && ids.arqColmeia && { nome: 'Entrega do Colmeia', gatilho: 'venda', palavras: String(ids.colmeia), passos: [diz('a', 'Pagamento confirmado, {nome}! ✅ Obrigado pela confiança.\n\nJá estou te mandando o Colmeia.'), { id: 'b', tipo: 'midia', arquivo_id: ids.arqColmeia, texto: '' },
+    diz('c', 'Para instalar no computador com Windows:\n\n1. Abra esta conversa no computador e baixe o arquivo aqui de cima.\n2. Abra o arquivo. O Windows pode avisar que protegeu o computador, porque o programa ainda não tem assinatura digital. Clique em Mais informações e depois em Executar assim mesmo.\n3. Siga a instalação e abra o Colmeia.\n\nNa primeira vez ele leva alguns minutos para preparar o navegador.'), espera('t', 1800), pergunta('d', 'Oi, {nome}! Conseguiu instalar o Colmeia? Se travou em alguma parte, me fala que eu te ajudo.', 2880, 'f'), pessoa('p'), { id: 'f', tipo: 'fim' }] },
 ].filter(Boolean);
 
 export const respostas = [
@@ -54,7 +62,7 @@ export const respostas = [
   ['3. Pedir e-mail', 'Para eu te mandar o acesso, qual é o seu melhor e-mail?'],
   ['4. Achou caro', 'Entendo, {nome}. É um pagamento só, sem mensalidade, e você tem 7 dias para testar. Se não gostar, eu devolvo o seu dinheiro.'],
   ['5. Vou pensar', 'Claro, pensa com calma! Ficou alguma dúvida que eu possa te responder agora?'],
-  ['6. É seguro?', 'O pagamento é por Pix, numa página de pagamento própria, e você tem 7 dias para desistir e receber o valor de volta.'],
+  ['6. É seguro?', 'O pagamento é por Pix, pelo Mercado Pago, e você tem 7 dias para desistir e receber o valor de volta.'],
   ['7. Garantia', 'Você tem 7 dias, contados do dia em que receber, para testar. Se não gostar, é só me avisar aqui que eu devolvo o seu dinheiro.'],
   ['8. Como foi?', 'Oi, {nome}! Conseguiu instalar tudo certinho? Se travou em alguma parte, me fala que eu te ajudo.'],
   ['Solyn: instalar', 'O Solyn não fica na Play Store, então o Android vai pedir a sua permissão para instalar. Abra o arquivo, toque em permitir e depois em instalar. Funciona do Android 8 em diante.'],
@@ -67,9 +75,9 @@ export const respostas = [
 
 export function instalar(db) {
   const id = (s, ...a) => db.prepare(s).get(...a)?.id ?? null, video = (n) => { const l = db.prepare('SELECT link FROM criativos WHERE nome=?').get(n)?.link?.split('/').pop() ?? n; const a = l && db.prepare("SELECT id FROM arquivos WHERE id=? AND mime='video/mp4' AND tamanho<=15000000").get(l); return a?.id ?? null; };
-  const ids = { solyn: id("SELECT id FROM produtos WHERE nome LIKE 'Solyn%' AND pag_oferta IS NOT NULL"), colmeia: id("SELECT id FROM produtos WHERE nome LIKE 'Colmeia%' AND pag_oferta IS NOT NULL"), etapa: (n) => id('SELECT id FROM etapas WHERE nome=?', n), videoSolyn: video(process.env.VIDEO_SOLYN ?? ''), videoColmeia: video(process.env.VIDEO_COLMEIA ?? '') };
+  const ids = { solyn: id("SELECT id FROM produtos WHERE nome LIKE 'Solyn%'"), colmeia: id("SELECT id FROM produtos WHERE nome LIKE 'Colmeia%'"), etapa: (n) => id('SELECT id FROM etapas WHERE nome=?', n), arqSolyn: id("SELECT e.arquivo_id id FROM produtos p JOIN entregaveis e ON e.id=p.entregavel_id WHERE p.nome LIKE 'Solyn%'"), arqColmeia: id("SELECT e.arquivo_id id FROM produtos p JOIN entregaveis e ON e.id=p.entregavel_id WHERE p.nome LIKE 'Colmeia%'"), videoSolyn: video(process.env.VIDEO_SOLYN ?? ''), videoColmeia: video(process.env.VIDEO_COLMEIA ?? '') };
   let f = 0, r = 0;
-  for (const x of fluxos(ids)) if (!id('SELECT id FROM fluxos WHERE nome=?', x.nome)) { db.prepare('INSERT INTO fluxos(nome,gatilho,palavras,ativo,uma_vez,passos) VALUES(?,?,?,0,1,?)').run(x.nome, x.gatilho, x.palavras, JSON.stringify(x.passos)); f++; }
+  for (const x of [...fluxos(ids), ...entregas(ids)]) if (!id('SELECT id FROM fluxos WHERE nome=?', x.nome)) { db.prepare('INSERT INTO fluxos(nome,gatilho,palavras,ativo,uma_vez,passos) VALUES(?,?,?,0,1,?)').run(x.nome, x.gatilho, x.palavras, JSON.stringify(x.passos)); f++; }
   for (const [a, t] of respostas) if (!id('SELECT id FROM respostas WHERE atalho=?', a)) { db.prepare('INSERT INTO respostas(atalho,texto) VALUES(?,?)').run(a, t); r++; }
   return { fluxos: f, respostas: r };
 }
