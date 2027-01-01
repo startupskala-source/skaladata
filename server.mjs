@@ -571,7 +571,7 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
   }
   // Atrás de um servidor de entrada (Traefik, Nginx, Cloudflare), o endereço real vem no cabeçalho. Só vale se você avisar que ele existe.
   function ipDe(req) {
-    const ip = String(process.env.CONFIAR_PROXY === '1' ? String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() || req.socket.remoteAddress : req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
+    const ip = String(process.env.CONFIAR_PROXY === '1' ? String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1).trim() || req.socket.remoteAddress : req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
     return !ip || /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|::1$|f[cd]|fe80)/i.test(ip) || !/^[0-9a-f:.]{3,45}$/i.test(ip) ? null : ip;
   }
   async function webhook(req, res, url) {
