@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SkalaData: venda no WhatsApp no automático</title>
+<meta name="description" content="Monte a conversa em blocos. O SkalaData responde no WhatsApp, cobra no Pix e entrega o produto digital.">
+<meta property="og:title" content="SkalaData: venda no WhatsApp no automático">
+<meta property="og:description" content="Monte a conversa em blocos. Ele responde, cobra no Pix e entrega.">
+<meta property="og:image" content="https://startupskala-source.github.io/skaladata/link.jpg">
+<meta property="og:url" content="https://startupskala-source.github.io/skaladata/">
+<meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<header class="topo larg">
+  <a href="#conteudo" class="marca"><img src="logo.svg" alt="SkalaData" width="186" height="38"></a>
+  <nav aria-label="Principal"><a href="#telas">Telas</a><a href="#blocos">Blocos</a><a href="#perguntas">Perguntas</a></nav>
+</header>
+
+<main id="conteudo">
+  <section class="abre larg">
+    <h1>Sua venda no WhatsApp, do “oi” à entrega.</h1>
+    <div><p>Você monta a conversa em blocos. O SkalaData responde o cliente, cobra no Pix e manda o produto.</p>
+    <a class="b laranja" href="#demo">Testar a conversa</a></div>
+  </section>
+
+  <section id="demo" class="demo larg" aria-label="Demonstração de uma conversa">
+    <div class="quadro" aria-hidden="true">
+      <svg viewBox="0 0 740 470" id="mapa"></svg>
+    </div>
+    <div class="fone">
+      <div class="fone-t"><img src="icone.svg" alt="" width="34" height="34"><div><b>Ateliê da Ana</b><small id="agora">Loja de exemplo</small></div><button type="button" id="denovo">Recomeçar</button></div>
+      <div class="papo" id="papo" role="log" aria-live="polite"><noscript><p class="msg dela">Ligue o JavaScript para testar a conversa.</p></noscript></div>
+      <div class="resp" id="resp"></div>
+    </div>
+  </section>
+
+  <section id="telas" class="telas larg">
+    <figure class="tela inteira"><figcaption><h2>O fluxo fica à vista</h2><p>Cada bloco é um passo da conversa. Arraste, ligue os pontos e veja por onde o cliente vai passar, inclusive quando ele não responde.</p></figcaption><img src="quadro.webp" width="1706" height="525" alt="Quadro com os blocos de um fluxo: início, texto, espera, pergunta, decisão, cobrança no Pix e fim, ligados por linhas" loading="lazy"></figure>
+    <div class="par">
+      <figure class="tela"><figcaption><h2>Assuma quando quiser</h2><p>Todas as conversas num lugar só, com etiquetas e respostas prontas. Um toque em “Assumir” e o robô para naquela conversa.</p></figcaption><img src="conversas.webp" width="1500" height="1021" alt="Tela de conversas com a lista de clientes, o bate-papo e a ficha do contato" loading="lazy"></figure>
+      <figure class="tela"><figcaption><h2>Saiba quanto entrou</h2><p>Vendas por dia e por produto, com as taxas que você cadastrar já descontadas. Se a venda for estornada, sai da conta.</p></figcaption><img src="painel.webp" width="1500" height="1021" alt="Painel com vendas no período, quantidade de vendas e gráfico de receita" loading="lazy"></figure>
+    </div>
+    <p class="nota">Nomes, produtos e valores destas telas são inventados.</p>
+  </section>
+
+  <section id="blocos" class="blocos">
+    <div class="larg">
+      <h2>O que dá para pôr na conversa</h2>
+      <dl>
+        <div style="--c:#2563eb"><dt>Texto, áudio, foto e figurinha</dt><dd>Com o nome do cliente e “bom dia” ou “boa noite” na hora certa.</dd></div>
+        <div style="--c:#c98a00"><dt>Espera</dt><dd>Um tempo que varia, para a resposta não cair toda de uma vez.</dd></div>
+        <div style="--c:#e2550a"><dt>Pergunta</dt><dd>Aguarda a resposta. Se ela não vier no prazo, segue por outro caminho.</dd></div>
+        <div style="--c:#7c3aed"><dt>Decisão</dt><dd>Muda o rumo conforme o que o cliente escreveu ou a etiqueta que ele tem.</dd></div>
+        <div style="--c:#0d8746"><dt>Cobrança no Pix</dt><dd>Gera o código e confere sozinho se o pagamento caiu.</dd></div>
+        <div style="--c:#c8241a"><dt>Passar para uma pessoa</dt><dd>O robô para, o cliente fica sabendo e a conversa espera por você.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="queda larg">
+    <h2>E se o WhatsApp cair?</h2>
+    <p>A aba Contingência avisa você em uns 2 minutos, passa os fluxos para o número reserva que você escolheu e guarda uma cópia dos dados todo dia.</p>
+  </section>
+
+  <section id="perguntas" class="perg larg">
+    <h2>Perguntas</h2>
+    <div>
+      <details><summary>Onde ficam as conversas e os clientes?</summary><p>No computador ou servidor onde o SkalaData está instalado. Este site é só a apresentação e não guarda nada de quem visita.</p></details>
+      <details><summary>Precisa ficar ligado?</summary><p>Sim. O robô responde enquanto a máquina dele estiver ligada e com internet. Para funcionar 24 horas, o ideal é um servidor.</p></details>
+      <details><summary>Com quais pagamentos ele funciona?</summary><p>Pix pelo Mercado Pago, com confirmação automática, e avisos de venda da Cakto.</p></details>
+      <details><summary>Como ele se conecta ao WhatsApp?</summary><p>Lendo um QR Code, como no WhatsApp Web, ou pela API oficial da Meta. A conexão por QR não é oficial: mandar mensagem para quem não pediu pode bloquear o número.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer class="larg"><img src="logo.svg" alt="SkalaData" width="147" height="30"><p>SkalaData não é ligado ao WhatsApp nem à Meta.</p><a href="https://github.com/startupskala-source/skaladata">Código no GitHub</a></footer>
+<script src="site.js"></script>
+</body>
+</html>
