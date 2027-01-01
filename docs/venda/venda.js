@@ -1,5 +1,4 @@
 const $ = (s) => document.querySelector(s), todos = (s) => [...document.querySelectorAll(s)], V = window.VENDA ?? {}, raiz = document.documentElement;
-// país: começa pelo fuso do aparelho, e a pessoa troca quando quiser
 const CONVERSA = {
   br: [['dele', 'Quero sim, como pago?'], ['dela', 'Boa noite, *Ana*! São *R$ 29,90*. É só copiar o Pix 👇'], ['dela', 'pix:Copiar código Pix'], ['dele', 'Paguei!'], ['dela', '*Pagamento confirmado!* Aqui está a sua apostila 💙'], ['dela', 'arq:📄 apostila-de-croche.pdf']],
   ao: [['dele', 'Quero sim, como pago?'], ['dela', 'Boa noite, *Domingas*! São *Kz 5.000*. Os dados são estes 👇'], ['dela', 'pix:IBAN ou Multicaixa Express'], ['dela', 'Depois de pagar, envie o *comprovativo* aqui.'], ['dele', 'arq:🧾 comprovativo.pdf'], ['dela', '*Pagamento confirmado!* Aqui está a sua apostila 💙']],
@@ -31,8 +30,14 @@ function planos() {
   $('#menos').disabled = n <= +r.min; $('#mais').disabled = n >= +r.max; $('#breve').hidden = !!vende;
 }
 $('#r-chips').max = TOPO + 1; $('#r-chips').oninput = planos; for (const [b, d] of [['#menos', -1], ['#mais', 1]]) $(b).onclick = () => { $('#r-chips').value = +$('#r-chips').value + d; planos(); };
-todos('[data-p]').forEach((b) => { b.onclick = () => pais(b.dataset.p); });
-pais(/Luanda/.test(Intl.DateTimeFormat().resolvedOptions().timeZone ?? '') ? 'ao' : 'br');
+// moeda e exemplos pelo lugar da pessoa: o fuso do aparelho acerta na hora, e a conexão confirma em seguida.
+// Quem troca na mão manda mais que os dois, também na próxima visita. Fora de Angola, fica o real.
+const guardado = { ler() { try { return localStorage.getItem('pais'); } catch { return null; } }, por(p) { try { localStorage.setItem('pais', p); } catch { /* navegação privada */ } } };
+let escolheu = ['br', 'ao'].includes(guardado.ler());
+todos('[data-p]').forEach((b) => { b.onclick = () => { escolheu = true; guardado.por(b.dataset.p); pais(b.dataset.p); }; });
+const fuso = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '', lingua = navigator.language ?? '';
+pais(escolheu ? guardado.ler() : /Luanda/.test(fuso) || /-AO$/i.test(lingua) || (fuso === 'Africa/Lagos' && /^pt/i.test(lingua)) ? 'ao' : 'br'); // no Windows, Luanda aparece como Lagos
+if (!escolheu) fetch('https://www.cloudflare.com/cdn-cgi/trace', { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout?.(4000) }).then((r) => (r.ok ? r.text() : '')).then((t) => { const onde = /^loc=([A-Z]{2})$/m.exec(t)?.[1]; if (!onde || ['XX', 'T1'].includes(onde) || escolheu) return; const p = onde === 'AO' ? 'ao' : 'br'; if (p !== raiz.dataset.pais) pais(p); }).catch(() => {}); // sem resposta, vale o fuso
 
 // vsl: cenas em HTML com um relógio só. Com V.video preenchido, entra o vídeo gravado no lugar.
 const vsl = $('#vsl'), cenas = todos('.cena'), BASE = [6.5, 5.5, 4, 9.5, 10, 7, 5.5], TEMPO = [4.2, 3.6, 2.8, 5.6, 6.2, 4.4, 4], IC = { toca: 'M8 5.200v13.600a1 1 0 0 0 1.500.9l11-6.800a1 1 0 0 0 0-1.800l-11-6.800A1 1 0 0 0 8 5.200z', pausa: 'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z', mudo: 'M4 9v6h4l5 4V5L8 9zM16 9.500l5 5-1.200 1.200-5-5zM21 9.500l-5 5 1.200 1.200 5-5z', som: 'M4 9v6h4l5 4V5L8 9zM15.500 8.500a5 5 0 0 1 0 7l-1.200-1.200a3.300 3.300 0 0 0 0-4.600zM18 6a8.500 8.500 0 0 1 0 12l-1.200-1.200a6.800 6.800 0 0 0 0-9.600z', volta: 'M12 5V1.500L7 6l5 4.500V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z', cheia: 'M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z' };
