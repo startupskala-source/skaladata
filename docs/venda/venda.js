@@ -1,35 +1,30 @@
+// página de venda do ScalaBot
 const $ = (s) => document.querySelector(s), todos = (s) => [...document.querySelectorAll(s)], V = window.VENDA ?? {}, raiz = document.documentElement;
-const CONVERSA = {
-  br: [['dele', 'Quero sim, como pago?'], ['dela', 'Boa noite, *Ana*! São *R$ 29,90*. É só copiar o Pix 👇'], ['dela', 'pix:Copiar código Pix'], ['dele', 'Paguei!'], ['dela', '*Pagamento confirmado!* Aqui está a sua apostila 💙'], ['dela', 'arq:📄 apostila-de-croche.pdf']],
-  ao: [['dele', 'Quero sim, como pago?'], ['dela', 'Boa noite, *Domingas*! São *Kz 5.000*. Os dados são estes 👇'], ['dela', 'pix:IBAN ou Multicaixa Express'], ['dela', 'Depois de pagar, envie o *comprovativo* aqui.'], ['dele', 'arq:🧾 comprovativo.pdf'], ['dela', '*Pagamento confirmado!* Aqui está a sua apostila 💙']],
-};
-const forte = (t) => t.replace(/\*([^*]+)\*/g, '<b>$1</b>');
+const moeda = (p, v, c = 0) => (p === 'ao' ? 'Kz ' : 'R$ ') + v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c }).replace(/ /g, '\u00a0');
 function pais(p) {
-  raiz.dataset.pais = p; todos('[data-p]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.p === p));
-  $('#papo').innerHTML = CONVERSA[p].map(([de, t]) => `<p class="msg ${de}">${t.startsWith('pix:') ? `<span class="pix" style="margin:0">${t.slice(4)}</span>` : t.startsWith('arq:') ? `<span class="arq" style="margin:0">${t.slice(4)}</span>` : forte(t)}</p>`).join('');
+  const mudou = raiz.dataset.pais !== p; raiz.dataset.pais = p; todos('[data-p]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.p === p));
+  if (mudou || !$('#r-preco').dataset.p) { $('#r-preco').value = p === 'ao' ? 7500 : 47; $('#r-preco').dataset.p = p; }
   conta(); planos();
 }
 // ancoragem: a pessoa compara o preço com o que ela mesma deixa de receber
-const DEGRAU = { br: [10, 15, 19.9, 24.9, 29.9, 37, 47, 57, 67, 77, 97, 127, 147, 197, 247, 297, 397, 497, 697, 997, 1997], ao: [1000, 1500, 2000, 3000, 4000, 5000, 7500, 10000, 12500, 15000, 20000, 25000, 30000, 40000, 50000, 65000, 80000, 100000, 150000, 200000, 400000] };
 function conta() {
-  const p = raiz.dataset.pais, din = (v, c = 0) => (p === 'ao' ? 'Kz ' : 'R$ ') + v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c }), g = +$('#r-gente').value, v = DEGRAU[p][+$('#r-preco').value], d = +$('#r-dez').value, mes = Math.round(g * 52 / 12 * d / 10 * v);
-  $('#o-gente').textContent = g; $('#o-preco').textContent = din(v, v % 1 ? 2 : 0); $('#o-dez').textContent = d; $('#soma').textContent = din(mes); $('#soma-ano').textContent = din(Math.round(g * 52 * d / 10 * v)) + '.';
-  todos('.ajustes input').forEach((r) => r.style.setProperty('--v', `${(r.value - r.min) / (r.max - r.min) * 100}%`)); $('#r-preco').setAttribute('aria-valuetext', $('#o-preco').textContent);
+  const n = (id, max) => Math.min(max, Math.max(0, parseFloat($(id).value.replace(',', '.')) || 0)), p = raiz.dataset.pais;
+  $('#soma').textContent = moeda(p, Math.round(n('#r-gente', 9999) * 52 / 12 * n('#r-dez', 10) / 10 * n('#r-preco', 99999999)));
+  todos('.frase input').forEach((i) => { i.style.width = `${Math.max(1, i.value.length) + .6}ch`; });
 }
-todos('.ajustes input').forEach((r) => { r.oninput = conta; });
-// planos: a pessoa diz quantos chips tem e a página acende o plano certo. Até 10 é direto; acima, fala com o comercial.
-const TOPO = Math.max(...V.planos.map((x) => x.chips)), numero = (n) => (/^\d{10,15}$/.test(n ?? '') ? n : ''), zap = (n, t) => `https://wa.me/${n}?text=${encodeURIComponent(t)}`;
+todos('.frase input').forEach((i) => { i.oninput = conta; i.onfocus = () => i.select(); });
+// planos: a pessoa diz quantos chips tem e a linha certa acende. Até 10 é direto; acima, fala com o comercial.
+const TOPO = Math.max(...V.planos.map((x) => x.chips)), numero = (n) => (/^\d{10,15}$/.test(n ?? '') ? n : ''), zap = (n, t) => `https://wa.me/${n}?text=${encodeURIComponent(t)}`; let chips = 3;
 function planos() {
-  const p = raiz.dataset.pais, r = $('#r-chips'), n = +r.value, serve = V.planos.find((x) => x.chips >= n), vende = numero(V.whatsapp), chefe = numero(V.comercial) || vende;
-  const din = (v) => (p === 'ao' ? `Kz ${Math.round(v).toLocaleString('pt-BR')}` : `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`), botao = (alvo, t) => (alvo ? `<a class="b" href="${alvo}">${t}</a>` : `<span class="b parado">${t}</span>`);
-  const cartao = (nome, sel, chips, preco, por, b) => `<article class="ct plano${sel ? ' sel' : ''}"><h3>${nome}</h3><p class="qt">${chips}</p><p class="vl">${preco}</p><p class="por">${por}</p>${b}</article>`;
-  $('#lista').innerHTML = V.planos.map((x) => cartao(x.nome, x === serve, `<b>${x.chips}</b> conexões`, `<strong>${din(x[p])}</strong> por mês`, `${din(x[p] / x.chips)} por conexão`, botao(vende && zap(vende, `Oi! Quero o ScalaBot ${x.nome}, com ${x.chips} conexões`), `Quero o ${x.nome}`))).join('')
-    + cartao('Black', !serve, `<b>+${TOPO}</b> conexões`, '<strong>Sob medida</strong>', 'Preço para a sua operação', botao(chefe && zap(chefe, `Oi! Preciso de mais de ${TOPO} conexões no ScalaBot. Quero falar com o comercial`), 'Falar com o comercial'));
-  $('#o-chips').textContent = n > TOPO ? `Mais de ${TOPO} chips` : n === 1 ? '1 chip' : `${n} chips`; r.style.setProperty('--v', `${(n - r.min) / (r.max - r.min) * 100}%`); r.setAttribute('aria-valuetext', $('#o-chips').textContent);
-  $('#indica').innerHTML = serve ? `O seu plano é o <b>${serve.nome}</b>: ${din(serve[p])} por mês${serve.chips > n ? `, e ainda sobra${serve.chips - n > 1 ? 'm' : ''} ${serve.chips - n} para crescer` : ''}.` : 'O seu plano é o <b>Black</b>: converse com o comercial.';
-  $('#menos').disabled = n <= +r.min; $('#mais').disabled = n >= +r.max; $('#breve').hidden = !!vende;
+  const p = raiz.dataset.pais, serve = V.planos.find((x) => x.chips >= chips), vende = numero(V.whatsapp), chefe = numero(V.comercial) || vende, din = (v) => moeda(p, p === 'ao' ? Math.round(v) : v, p !== 'ao' && v % 1 ? 2 : 0);
+  const botao = (alvo, t) => (alvo ? `<a href="${alvo}">${t}</a>` : `<span class="parado">${t}</span>`), linha = (nome, sel, n, preco, por, b) => `<article class="plano${sel ? ' sel' : ''}"><h3>${nome}</h3><p>${n}</p><p class="vl">${preco}</p><p class="por">${por}</p>${b}</article>`;
+  $('#lista').innerHTML = V.planos.map((x) => linha(x.nome, x === serve, `até ${x.chips} chips`, `<strong>${din(x[p])}</strong> por mês`, `${din(x[p] / x.chips)} cada chip`, botao(vende && zap(vende, `Oi! Quero o ScalaBot ${x.nome}, com ${x.chips} conexões`), `Quero o ${x.nome}`))).join('')
+    + linha('Black', !serve, `mais de ${TOPO} chips`, '<strong>A combinar</strong>', 'conforme a quantidade', botao(chefe && zap(chefe, `Oi! Preciso de mais de ${TOPO} conexões no ScalaBot. Quero falar com o comercial`), 'Falar com o comercial'));
+  $('#o-chips').textContent = chips > TOPO ? `mais de ${TOPO} chips` : chips === 1 ? '1 chip' : `${chips} chips`;
+  $('#indica').innerHTML = serve ? `Para você, o <b>${serve.nome}</b> resolve${serve.chips > chips ? `, e ainda cabe${serve.chips - chips > 1 ? 'm' : ''} mais ${serve.chips - chips}` : ''}.` : 'Aí é o <b>Black</b>. Fale com o comercial.';
+  $('#menos').disabled = chips <= 1; $('#mais').disabled = chips > TOPO; $('#breve').hidden = !!vende;
 }
-$('#r-chips').max = TOPO + 1; $('#r-chips').oninput = planos; for (const [b, d] of [['#menos', -1], ['#mais', 1]]) $(b).onclick = () => { $('#r-chips').value = +$('#r-chips').value + d; planos(); };
+for (const [b, d] of [['#menos', -1], ['#mais', 1]]) $(b).onclick = () => { chips += d; planos(); };
 // moeda e exemplos pelo lugar da pessoa: o fuso do aparelho acerta na hora, e a conexão confirma em seguida.
 // Quem troca na mão manda mais que os dois, também na próxima visita. Fora de Angola, fica o real.
 const guardado = { ler() { try { return localStorage.getItem('pais'); } catch { return null; } }, por(p) { try { localStorage.setItem('pais', p); } catch { /* navegação privada */ } } };
@@ -78,9 +73,8 @@ $('#pausar').onclick = () => { if (!andando && atual === cenas.length - 1 && t >
 document.addEventListener('visibilitychange', () => { if (document.hidden && andando) estado(false); });
 if (V.video) { $('.capa-t').textContent = 'Assistir ao vídeo'; $('.chama p').hidden = true; }
 
-// motions da página: entram uma vez, rápidos, quando aparecem. Sem JavaScript ou com “reduzir movimento”, tudo já está à vista.
+// a conversa vai chegando conforme a pessoa desce. Sem JavaScript ou com “reduzir movimento”, já está toda à vista.
 if (!matchMedia('(prefers-reduced-motion:reduce)').matches && 'IntersectionObserver' in window) {
-  const olho = new IntersectionObserver((l) => l.filter((e) => e.isIntersecting).forEach((e, n) => { olho.unobserve(e.target); e.target.style.setProperty('--w', `${Math.min(n, 5) * 55}ms`); e.target.classList.add('visto'); }), { rootMargin: '0px 0px -7% 0px', threshold: .06 });
-  todos('.sec>h2,.abre,.bento>*,.versus>*,.versus li,.dois,.passos>li,.conta,.chips,.planos,.oferta,.leva li,.perguntas details').forEach((e) => { e.classList.add('surge'); olho.observe(e); });
-  if (matchMedia('(hover:hover)').matches) todos('.ct').forEach((c) => { c.onpointermove = (ev) => { const r = c.getBoundingClientRect(); c.style.setProperty('--x', `${ev.clientX - r.left}px`); c.style.setProperty('--y', `${ev.clientY - r.top}px`); }; });
+  const olho = new IntersectionObserver((l) => l.filter((e) => e.isIntersecting).forEach((e) => { olho.unobserve(e.target); e.target.classList.add('visto'); }), { rootMargin: '0px 0px -12% 0px' });
+  todos('.fala li').forEach((e) => { e.classList.add('surge'); olho.observe(e); });
 }
