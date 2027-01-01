@@ -26,7 +26,7 @@ final class Endereco {
     /** Aceita o que a pessoa digitar e devolve só a origem, ex.: http://192.168.0.10:4390 */
     static String normalizar(String digitado) throws Invalido {
         String t = digitado.trim();
-        if (t.isEmpty()) throw new Invalido("Digite o endereço do seu SkalaData.");
+        if (t.isEmpty()) throw new Invalido("Digite o endereço do seu ScalaBot.");
         boolean semEsquema = !t.matches("(?i)[a-z][a-z0-9+.-]*://.*");
         URI u;
         try { u = new URI((semEsquema ? "http://" : "") + t); } catch (Exception e) { throw new Invalido("Esse endereço não parece certo. Exemplo: 192.168.0.10:4390"); }
@@ -36,7 +36,7 @@ final class Endereco {
         if (!esquema.equals("http") && !esquema.equals("https")) throw new Invalido("Use um endereço que comece com http:// ou https://");
         if (esquema.equals("http") && !local(host)) throw new Invalido("Na internet, o endereço precisa começar com https://. O http:// só é aceito na rede de casa.");
         int porta = u.getPort();
-        if (porta < 0 && semEsquema && esquema.equals("http")) porta = 4390; // porta padrão do SkalaData
+        if (porta < 0 && semEsquema && esquema.equals("http")) porta = 4390; // porta padrão do ScalaBot
         if (porta == (esquema.equals("http") ? 80 : 443)) porta = -1;
         return esquema + "://" + host + (porta < 0 ? "" : ":" + porta);
     }
@@ -66,25 +66,25 @@ final class Endereco {
         return c;
     }
 
-    /** Devolve null se for um SkalaData funcionando, ou o motivo em português. Não chamar na tela principal. */
+    /** Devolve null se for um ScalaBot funcionando, ou o motivo em português. Não chamar na tela principal. */
     static String testar(String base) {
         HttpURLConnection c = null;
         try {
             c = ligar(base + "/api/inicio", 6000, 8000);
             int s = c.getResponseCode();
-            if (s >= 300 && s < 400) return "Esse endereço manda para outro lugar. Digite o endereço final do SkalaData" + (base.startsWith("http:") ? ", com https://." : ".");
-            if (s >= 500) return "O computador respondeu, mas o SkalaData está com problema (erro " + s + ").";
-            if (s != 200) return "Achei um endereço, mas não é o SkalaData.";
+            if (s >= 300 && s < 400) return "Esse endereço manda para outro lugar. Digite o endereço final do ScalaBot" + (base.startsWith("http:") ? ", com https://." : ".");
+            if (s >= 500) return "O computador respondeu, mas o ScalaBot está com problema (erro " + s + ").";
+            if (s != 200) return "Achei um endereço, mas não é o ScalaBot.";
             byte[] b = new byte[4096]; int n = 0, l;
             try (InputStream i = c.getInputStream()) { while (n < b.length && (l = i.read(b, n, b.length - n)) > 0) n += l; }
             JSONObject j = new JSONObject(new String(b, 0, n, StandardCharsets.UTF_8));
-            return j.has("vazio") && j.has("usuario") ? null : "Achei um endereço, mas não é o SkalaData.";
-        } catch (JSONException e) { return "Achei um endereço, mas não é o SkalaData.";
+            return j.has("vazio") && j.has("usuario") ? null : "Achei um endereço, mas não é o ScalaBot.";
+        } catch (JSONException e) { return "Achei um endereço, mas não é o ScalaBot.";
         } catch (UnknownHostException e) { return "Não achei esse endereço. Confira se digitou certo e se o celular está com internet.";
-        } catch (SocketTimeoutException e) { return "O endereço não respondeu. Confira se o computador está ligado, se o celular está no mesmo Wi-Fi e se o Windows liberou o SkalaData no firewall.";
+        } catch (SocketTimeoutException e) { return "O endereço não respondeu. Confira se o computador está ligado, se o celular está no mesmo Wi-Fi e se o Windows liberou o ScalaBot no firewall.";
         } catch (SSLException e) { return "O certificado de segurança desse endereço não é válido. Por segurança, não vou abrir.";
-        } catch (ConnectException e) { return "Não consegui chegar nesse endereço. Confira se o SkalaData está aberto para o celular e se os dois estão no mesmo Wi-Fi.";
-        } catch (IOException e) { return "Não consegui chegar nesse endereço. Confira o Wi-Fi e se o SkalaData está aberto.";
+        } catch (ConnectException e) { return "Não consegui chegar nesse endereço. Confira se o ScalaBot está aberto para o celular e se os dois estão no mesmo Wi-Fi.";
+        } catch (IOException e) { return "Não consegui chegar nesse endereço. Confira o Wi-Fi e se o ScalaBot está aberto.";
         } finally { if (c != null) c.disconnect(); }
     }
 }

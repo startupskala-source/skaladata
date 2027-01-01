@@ -45,7 +45,7 @@ export function criarContingencia(db, { wa, pasta, agora = Date.now, avisar = ()
       if (!grave && agora() - desde.get(c.id) < DEMORA) continue;
       rodar('INSERT INTO quedas(conexao_id,motivo,inicio) VALUES(?,?,?)', c.id, grave ? e.erro : 'Sem conexão com o WhatsApp', desde.get(c.id));
       const s = substituto(c.id); avisar('conexoes', c.id);
-      contar(`${c.nome} caiu`, `${grave ? e.erro : 'Está sem conexão há mais de 2 minutos.'} ${s ? `O número reserva “${um('SELECT nome FROM conexoes WHERE id=?', s).nome}” já está atendendo.` : 'Não há número reserva no ar. Abra Contingência no SkalaData.'}`, c.id);
+      contar(`${c.nome} caiu`, `${grave ? e.erro : 'Está sem conexão há mais de 2 minutos.'} ${s ? `O número reserva “${um('SELECT nome FROM conexoes WHERE id=?', s).nome}” já está atendendo.` : 'Não há número reserva no ar. Abra Contingência no ScalaBot.'}`, c.id);
     }
   }
   const saiu = (id) => { rodar('UPDATE quedas SET fim=? WHERE conexao_id=? AND fim IS NULL', agora(), id); vistas.delete(id); desde.delete(id); };
@@ -53,7 +53,7 @@ export function criarContingencia(db, { wa, pasta, agora = Date.now, avisar = ()
   let batida = 0;
   function bater() { // se passou tempo demais desde o último sinal, ninguém estava atendendo
     const t = agora(), antes = batida || Number(cfg('contingencia_batida')) || t; if (batida && t - batida < 60e3) return;
-    if (t - antes > SUMIU) { rodar('INSERT INTO quedas(conexao_id,motivo,inicio,fim) VALUES(NULL,?,?,?)', 'O computador ou o SkalaData ficou desligado', antes, t); rodar('DELETE FROM quedas WHERE fim<?', t - 90 * 864e5); }
+    if (t - antes > SUMIU) { rodar('INSERT INTO quedas(conexao_id,motivo,inicio,fim) VALUES(NULL,?,?,?)', 'O computador ou o ScalaBot ficou desligado', antes, t); rodar('DELETE FROM quedas WHERE fim<?', t - 90 * 864e5); }
     batida = t; gravar('contingencia_batida', t);
   }
   let ultimo = 0;
@@ -95,7 +95,7 @@ export function criarContingencia(db, { wa, pasta, agora = Date.now, avisar = ()
     p = String(p ?? '').trim().replace(/^"|"$/g, ''); if (!p) { gravar('contingencia_pasta', ''); return; }
     if (!isAbsolute(p)) throw new Error('Cole o caminho completo da pasta, como D:\\Copias'); p = resolve(p);
     const s = await stat(p).catch(() => null); if (!s?.isDirectory()) throw new Error('Essa pasta não existe. Crie a pasta e cole o caminho de novo');
-    const d = relative(resolve(pasta), p); if (!d || (!d.startsWith('..') && !isAbsolute(d))) throw new Error('Escolha uma pasta fora do SkalaData');
+    const d = relative(resolve(pasta), p); if (!d || (!d.startsWith('..') && !isAbsolute(d))) throw new Error('Escolha uma pasta fora do ScalaBot');
     gravar('contingencia_pasta', p);
   }
 

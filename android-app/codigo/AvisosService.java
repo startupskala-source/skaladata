@@ -90,7 +90,7 @@ public class AvisosService extends Service {
             } catch (IOException | RuntimeException e) { /* caiu: tenta de novo abaixo */ }
             finally { HttpURLConnection c = atual; atual = null; if (c != null) c.disconnect(); }
             if (!vivo) return;
-            if (s == 401) { mostrar("Parado: entre de novo no SkalaData."); if (!avisouLogin) { avisouLogin = true; Avisos.entrarDeNovo(this); } espera = 15 * 60000; }
+            if (s == 401) { mostrar("Parado: entre de novo no ScalaBot."); if (!avisouLogin) { avisouLogin = true; Avisos.entrarDeNovo(this); } espera = 15 * 60000; }
             else if (s != 200) mostrar("Sem conexão. Tentando de novo…");
             synchronized (sino) { if (!chamado) try { sino.wait(espera); } catch (InterruptedException e) { return; } }
             if (s != 200 && s != 401) espera = Math.min(Math.max(espera, 5000) * 2, 5 * 60000);

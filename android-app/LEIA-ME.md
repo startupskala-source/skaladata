@@ -1,13 +1,13 @@
-# SkalaData para Android
+# ScalaBot para Android
 
 O instalador é o **`SkalaData.apk`**. Funciona do Android 10 em diante.
 
-O app é uma janela para o SkalaData que roda no seu computador. Se o computador estiver desligado, ou o SkalaData fechado, o app não abre as conversas.
+O app é uma janela para o ScalaBot que roda no seu computador. Se o computador estiver desligado, ou o ScalaBot fechado, o app não abre as conversas.
 
-## 1. Abrir o SkalaData para o celular
+## 1. Abrir o ScalaBot para o celular
 
-1. Feche a janela do SkalaData que estiver aberta. **Nunca deixe dois abertos ao mesmo tempo:** os dois usam a mesma sessão e o seu WhatsApp pode desconectar.
-2. Dê dois cliques em `abrir-para-o-celular.cmd`. Ele abre o mesmo SkalaData, com os mesmos dados, só que o celular também enxerga.
+1. Feche a janela do ScalaBot que estiver aberta. **Nunca deixe dois abertos ao mesmo tempo:** os dois usam a mesma sessão e o seu WhatsApp pode desconectar.
+2. Dê dois cliques em `abrir-para-o-celular.cmd`. Ele abre o mesmo ScalaBot, com os mesmos dados, só que o celular também enxerga.
 3. Se o Windows perguntar sobre o firewall, marque só **Redes privadas** e permita.
 4. A janela mostra o endereço para digitar no celular, por exemplo `192.168.0.10:4390`.
 
@@ -24,14 +24,14 @@ No computador, continue usando http://localhost:4390. Enquanto essa janela estiv
 
 ## 3. Opções do app
 
-Toque no ☰ do canto esquerdo e depois em **Opções do app**, no fim do menu. Também dá para segurar o dedo no ícone do SkalaData, na tela inicial.
+Toque no ☰ do canto esquerdo e depois em **Opções do app**, no fim do menu. Também dá para segurar o dedo no ícone do ScalaBot, na tela inicial.
 
 - **Trocar endereço:** quando o endereço do computador mudar.
 - **Testar notificação no topo da tela:** chega em 5 segundos, sem depender do computador.
 - **Ajustes de notificação do celular:** abre a tela do Android para liberar som e pop-up.
-- **Avisar com o app fechado:** é ligado quando você toca em Ativar, na primeira abertura depois do login. Mantém uma ligação com o SkalaData e mostra um aviso fixo na barra.
+- **Avisar com o app fechado:** é ligado quando você toca em Ativar, na primeira abertura depois do login. Mantém uma ligação com o ScalaBot e mostra um aviso fixo na barra.
 
-Para o aviso só com o app aberto, use no próprio SkalaData: Configurações, Notificações de venda, **Neste aparelho**, Ligar. Ao liberar as notificações, o app pergunta se quer receber com ele fechado.
+Para o aviso só com o app aberto, use no próprio ScalaBot: Configurações, Notificações de venda, **Neste aparelho**, Ligar. Ao liberar as notificações, o app pergunta se quer receber com ele fechado.
 
 O som é de caixa registradora (`res/raw/caixa.wav`, desde a versão 1.0.2).
 
@@ -44,16 +44,16 @@ O app foi montado e assinado, mas ainda não rodou em nenhum aparelho. Na primei
 3. Botão voltar: da conversa para a lista.
 4. Clipe: anexar uma foto e um PDF. Depois baixar um arquivo.
 5. Microfone: gravar, parar e ouvir antes de enviar.
-6. Fechar o SkalaData no computador: deve aparecer “Não consegui conectar”.
+6. Fechar o ScalaBot no computador: deve aparecer “Não consegui conectar”.
 7. Trocar o endereço.
 8. Avisos de venda, com o app aberto e com o app fechado.
 
 ## O que ainda não funciona
 
-- **Fora de casa:** só quando o SkalaData estiver num endereço `https://` na internet. O app recusa `http://` fora da rede local.
-- **Aviso de venda sem conexão:** se o celular estiver sem alcançar o SkalaData na hora da venda, esse aviso não chega depois.
+- **Fora de casa:** só quando o ScalaBot estiver num endereço `https://` na internet. O app recusa `http://` fora da rede local.
+- **Aviso de venda sem conexão:** se o celular estiver sem alcançar o ScalaBot na hora da venda, esse aviso não chega depois.
 - **Tirar foto na hora:** o clipe escolhe arquivos que já estão no celular. JPG, PNG, MP4, MP3, M4A, OGG, PDF, ZIP, DOCX e XLSX, até 16 MB.
-- **Login:** o SkalaData pede a senha de novo a cada 7 dias.
+- **Login:** o ScalaBot pede a senha de novo a cada 7 dias.
 
 ## A pasta `chave`: guarde uma cópia
 

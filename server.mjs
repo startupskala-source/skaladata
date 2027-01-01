@@ -665,7 +665,7 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
       }
       if (url.pathname === '/SkalaData.apk') { // instalador do app, para baixar pelo próprio celular
         const f = join(AQUI, 'android-app', 'SkalaData.apk'); let tam; try { tam = statSync(f).size; } catch { throw new Falha(404, 'O app não está nesta instalação'); }
-        res.writeHead(200, { 'content-type': 'application/vnd.android.package-archive', 'content-length': tam, 'content-disposition': 'attachment; filename="SkalaData.apk"', 'cache-control': 'no-cache' });
+        res.writeHead(200, { 'content-type': 'application/vnd.android.package-archive', 'content-length': tam, 'content-disposition': 'attachment; filename="ScalaBot.apk"', 'cache-control': 'no-cache' });
         if (req.method === 'HEAD') return res.end(); createReadStream(f).on('error', () => res.destroy()).pipe(res); return;
       }
       const a = ARQUIVOS[url.pathname]; exigir(a, 'Não encontrado', 404);
@@ -703,5 +703,5 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { servidor } = criarApp({ banco: process.env.SKALA_DB || join(AQUI, 'data', 'skaladata.db'), cambioSozinho: true, chaves: () => lerEnv(process.env.SKALA_ENV || join(AQUI, '.env')), chavePix: () => lerChavePix(process.env.SKALA_ENV || join(AQUI, '.env')), certificado: () => lerCertificado(join(AQUI, 'data')), correio: () => lerCorreio(process.env.SKALA_ENV || join(AQUI, '.env')) });
   const porta = Number(process.env.PORT) || 4390;
-  servidor.listen(porta, process.env.HOST || '127.0.0.1', () => console.log(`SkalaData em http://localhost:${porta}`));
+  servidor.listen(porta, process.env.HOST || '127.0.0.1', () => console.log(`ScalaBot em http://localhost:${porta}`));
 }

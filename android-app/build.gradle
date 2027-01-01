@@ -15,8 +15,8 @@ android {
         applicationId = 'com.skaladata.app'
         minSdk = 29      // Android 10: gravação de voz em OGG e pasta Downloads sem pedir permissão
         targetSdk = 36   // no 37 o Android passa a exigir permissão para falar com a rede local
-        versionCode = 6  // aumente a cada APK novo
-        versionName = '1.0.5'
+        versionCode = 7  // aumente a cada APK novo
+        versionName = '1.0.6'
     }
     sourceSets {
         main {

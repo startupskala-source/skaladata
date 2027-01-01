@@ -114,7 +114,7 @@ export function criarPagamentos(db, { buscar = fetch, agora = Date.now, avisar =
 
   // ---- avisos ----
   async function ligarAvisos(endereco) {
-    if (!/^https:\/\//.test(endereco ?? '')) throw new Error('Primeiro o SkalaData precisa estar num servidor. Informe o endereço em Anúncios, Endereço do sistema');
+    if (!/^https:\/\//.test(endereco ?? '')) throw new Error('Primeiro o ScalaBot precisa estar num servidor. Informe o endereço em Anúncios, Endereço do sistema');
     const produtos = todos("SELECT DISTINCT pag_produto p FROM produtos WHERE pag_produto<>''").map((x) => x.p); if (!produtos.length) throw new Error('Ligue a cobrança em pelo menos um produto');
     const corpo = { name: 'SkalaData', url: `${endereco}/webhook/pagamento`, products: produtos, events: EVENTOS, status: 'active' }, c = conta(); let j = null;
     if (c.webhook_id) { try { j = await pedir('PUT', `/webhook/${c.webhook_id}/`, corpo); } catch (e) { if (e.status !== 404) throw e; } } // apagaram lá: cria de novo

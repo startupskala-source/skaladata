@@ -88,7 +88,7 @@ test('teste do pixel não cria compra; conversa iniciada é opcional; atendente 
   try {
     await s.api('POST', 'rastreio', { pixel: '123456789', token: 'k', ligado: true, quais: 'anuncio', contato: true });
     assert.equal((await s.api('POST', 'rastreio/testar', { codigo: 'abc' })).codigo, 400); assert.equal((await s.api('POST', 'rastreio/testar', { codigo: 'TEST12345' })).codigo, 200);
-    assert.deepEqual([s.pedidos[0].corpo.test_event_code, s.pedidos[0].corpo.data[0].event_name], ['TEST12345', 'TesteSkalaData']);
+    assert.deepEqual([s.pedidos[0].corpo.test_event_code, s.pedidos[0].corpo.data[0].event_name], ['TEST12345', 'TesteScalaBot']);
     await novoLink(s, { slug: 'curso' }); const cod = codigoDe((await s.abrir('/l/curso?fbclid=' + FB)).html); await s.diz('oi #' + cod); await s.diz('de novo #' + cod); await s.girar(); assert.equal(s.pedidos.length, 2); assert.equal(s.pedidos[1].corpo.data[0].event_name, 'Contact'); assert.ok(!('custom_data' in s.pedidos[1].corpo.data[0]));
     assert.equal((await s.api('PUT', 'rastreio/endereco', { endereco: 'http://x.com' })).codigo, 400); assert.equal((await s.api('PUT', 'rastreio/endereco', { endereco: 'https://app.x.com/' })).codigo, 200); assert.equal((await s.api('GET', 'rastreio')).d.endereco, 'https://app.x.com');
     await s.api('POST', 'usuarios', { nome: 'At', email: 'at@t.test', senha: '12345678' }); await s.api('POST', 'entrar', { email: 'at@t.test', senha: '12345678' });

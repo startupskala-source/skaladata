@@ -30,7 +30,7 @@ final class Avisos {
         NotificationManager m = c.getSystemService(NotificationManager.class);
         for (String velho : new String[] { "vendas", "vendas_caixa", "vendas_aberto", "vendas_topo" }) m.deleteNotificationChannel(velho); // canal antigo: o som de um canal não muda depois de criado
         canal(m, COM_SOM, "Vendas", NotificationManager.IMPORTANCE_HIGH, true);
-        canal(m, LIGACAO, "Ligação com o SkalaData", NotificationManager.IMPORTANCE_LOW, false);
+        canal(m, LIGACAO, "Ligação com o ScalaBot", NotificationManager.IMPORTANCE_LOW, false);
         return m;
     }
     private static void canal(NotificationManager m, String id, String nome, int peso, boolean som) {
@@ -76,7 +76,7 @@ final class Avisos {
         } catch (RuntimeException e) { /* sem som, mas a notificação já desceu */ }
     }
     static void entrarDeNovo(Context c) {
-        nm(c).notify(ENTRAR, novo(c, COM_SOM, "Entre de novo no SkalaData", "Seu login venceu e os avisos de venda pararam. Toque para entrar.").setAutoCancel(true).build());
+        nm(c).notify(ENTRAR, novo(c, COM_SOM, "Entre de novo no ScalaBot", "Seu login venceu e os avisos de venda pararam. Toque para entrar.").setAutoCancel(true).build());
     }
     static void entrou(Context c) { nm(c).cancel(ENTRAR); }
 

@@ -5,13 +5,13 @@
     <FrameLayout android:id="@+id/lugar_web" android:layout_width="match_parent" android:layout_height="match_parent" />
 
     <ImageView android:id="@+id/tela_carregando" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:background="@color/preto" android:src="@drawable/caju_abertura" android:scaleType="center" android:contentDescription="Abrindo o SkalaData" android:clickable="true" android:visibility="gone" />
+        android:background="@color/preto" android:src="@drawable/caju_abertura" android:scaleType="center" android:contentDescription="Abrindo o ScalaBot" android:clickable="true" android:visibility="gone" />
 
     <ScrollView android:id="@+id/tela_endereco" android:layout_width="match_parent" android:layout_height="match_parent"
         android:background="@drawable/fundo_tela" android:fillViewport="true" android:clickable="true" android:visibility="gone">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="28dp">
             <ImageView android:layout_width="120dp" android:layout_height="120dp" android:src="@drawable/caju_abertura" android:scaleType="centerCrop" android:importantForAccessibility="no" />
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Onde está o seu SkalaData?" android:textColor="@color/texto" android:textSize="24sp" android:gravity="center" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Onde está o seu ScalaBot?" android:textColor="@color/texto" android:textSize="24sp" android:gravity="center" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_marginBottom="22dp"
                 android:text="Digite o endereço que aparece no computador. O celular precisa estar no mesmo Wi-Fi." android:textColor="@color/texto_fraco" android:textSize="15sp" android:gravity="center" />
             <EditText android:id="@+id/campo_endereco" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/campo"

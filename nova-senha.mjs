@@ -14,7 +14,7 @@ const perguntar = (txt) => new Promise((ok) => { // o que é digitado não apare
   i.on('data', ler);
 });
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const db = new DatabaseSync(banco); db.exec('PRAGMA busy_timeout=5000'); console.log('\nSenha nova do SkalaData (10 ou mais caracteres). Ela aparece como ****.\n');
-  for (let n = 0; n < 5; n++) { const erro = trocar(db, await perguntar('Senha nova: '), await perguntar('Repita a senha: ')); if (!erro) { console.log('\nPronto! Senha trocada. Agora entre no SkalaData com ela.\n'); process.exit(0); } console.log(`\n${erro} Tente de novo.\n`); }
+  const db = new DatabaseSync(banco); db.exec('PRAGMA busy_timeout=5000'); console.log('\nSenha nova do ScalaBot (10 ou mais caracteres). Ela aparece como ****.\n');
+  for (let n = 0; n < 5; n++) { const erro = trocar(db, await perguntar('Senha nova: '), await perguntar('Repita a senha: ')); if (!erro) { console.log('\nPronto! Senha trocada. Agora entre no ScalaBot com ela.\n'); process.exit(0); } console.log(`\n${erro} Tente de novo.\n`); }
   process.exit(1);
 }

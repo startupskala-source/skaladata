@@ -235,7 +235,7 @@ public class MainActivity extends Activity {
             return null;
         }
         @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-            if (r.isForMainFrame()) caiu("O SkalaData não respondeu. Confira se ele está aberto no computador e se o celular está no mesmo Wi-Fi.");
+            if (r.isForMainFrame()) caiu("O ScalaBot não respondeu. Confira se ele está aberto no computador e se o celular está no mesmo Wi-Fi.");
         }
         @Override public void onReceivedHttpError(WebView v, WebResourceRequest r, WebResourceResponse e) {
             if (r.isForMainFrame()) caiu("O endereço respondeu com erro " + e.getStatusCode() + ".");
@@ -337,7 +337,7 @@ public class MainActivity extends Activity {
         try {
             JSONObject m = new JSONObject(dados); int id = m.optInt("id");
             switch (m.getString("tipo")) {
-                case "microfone": pedir(Manifest.permission.RECORD_AUDIO, MICROFONE, "Para gravar voz, libere o microfone do SkalaData nas configurações do celular.", ok -> responder(p, id, "ok", ok)); break;
+                case "microfone": pedir(Manifest.permission.RECORD_AUDIO, MICROFONE, "Para gravar voz, libere o microfone do ScalaBot nas configurações do celular.", ok -> responder(p, id, "ok", ok)); break;
                 case "gravar":
                     if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { responder(p, id, "erro", "Libere o microfone"); break; }
                     try { gravador.comecar(); responder(p, id, "ok", true); } catch (IOException e) { avisar(e.getMessage()); responder(p, id, "erro", e.getMessage()); } break;
@@ -364,7 +364,7 @@ public class MainActivity extends Activity {
         requestPermissions(new String[] { qual }, codigo);
     }
     private void pedirAviso(Consumer<Boolean> r) {
-        String t = "Para ver os avisos de venda, libere as notificações do SkalaData nas configurações do celular.";
+        String t = "Para ver os avisos de venda, libere as notificações do ScalaBot nas configurações do celular.";
         if (Build.VERSION.SDK_INT >= 33) pedir(Manifest.permission.POST_NOTIFICATIONS, AVISAR, t, ok -> r.accept(ok && Avisos.permitido(this)));
         else { if (!Avisos.permitido(this)) avisar(t); r.accept(Avisos.permitido(this)); }
     }
@@ -391,7 +391,7 @@ public class MainActivity extends Activity {
                 if (q == 3) { pedirEndereco(); return; }
                 if (on) { fundo(false); return; }
                 new AlertDialog.Builder(this).setTitle("Avisar com o app fechado")
-                    .setMessage("O app fica ligado ao seu SkalaData e avisa a cada venda. Enquanto isso, o Android mostra um aviso fixo na barra.\n\nSó funciona se o celular alcançar o SkalaData: no http de casa, só dentro do seu Wi-Fi. Alguns celulares fecham apps parados; se os avisos falharem, deixe a bateria do SkalaData em “Sem restrições”.")
+                    .setMessage("O app fica ligado ao seu ScalaBot e avisa a cada venda. Enquanto isso, o Android mostra um aviso fixo na barra.\n\nSó funciona se o celular alcançar o ScalaBot: no http de casa, só dentro do seu Wi-Fi. Alguns celulares fecham apps parados; se os avisos falharem, deixe a bateria do ScalaBot em “Sem restrições”.")
                     .setNegativeButton("Agora não", null).setPositiveButton("Ligar", (x, y) -> pedirAviso(ok -> { if (ok) ligarTudo(); })).show();
             }).setNegativeButton("Fechar", null).show();
     }

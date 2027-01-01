@@ -74,7 +74,7 @@ export function abrirBanco(arquivo) {
   db.exec(`CREATE TABLE IF NOT EXISTS agendadas(id INTEGER PRIMARY KEY, conversa_id INTEGER NOT NULL REFERENCES conversas(id) ON DELETE CASCADE, texto TEXT NOT NULL, quando INTEGER NOT NULL, usuario_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL, status TEXT NOT NULL DEFAULT 'fila', erro TEXT);
   CREATE INDEX IF NOT EXISTS ix_agendadas ON agendadas(status,quando);
   CREATE INDEX IF NOT EXISTS ix_exec_fluxo ON execucoes(fluxo_id);
-  UPDATE agendadas SET status='falhou', erro='O SkalaData fechou durante o envio' WHERE status='enviando'`);
+  UPDATE agendadas SET status='falhou', erro='O ScalaBot fechou durante o envio' WHERE status='enviando'`);
   coluna('agendadas', 'ref', 'TEXT'); // item da Biblioteca
   coluna('agendadas', 'fluxo_id', 'INTEGER REFERENCES fluxos(id) ON DELETE CASCADE');
   db.exec(`CREATE TABLE IF NOT EXISTS links(id INTEGER PRIMARY KEY, nome TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, numero TEXT NOT NULL, texto TEXT NOT NULL, campanha_id INTEGER REFERENCES campanhas(id) ON DELETE SET NULL, ativo INTEGER NOT NULL DEFAULT 1);
@@ -85,7 +85,7 @@ export function abrirBanco(arquivo) {
   CREATE TABLE IF NOT EXISTS conversoes(id INTEGER PRIMARY KEY, chave TEXT NOT NULL UNIQUE, evento TEXT NOT NULL, venda_id INTEGER REFERENCES vendas(id) ON DELETE CASCADE, contato_id INTEGER REFERENCES contatos(id) ON DELETE CASCADE, status TEXT NOT NULL DEFAULT 'fila', tentativas INTEGER NOT NULL DEFAULT 0, resposta TEXT, quando INTEGER NOT NULL, proximo_em INTEGER NOT NULL)`);
   coluna('produtos', 'pag_oferta', 'TEXT');
   coluna('produtos', 'pag_produto', 'TEXT');
-  coluna('produtos', 'pag_nosso', 'INTEGER NOT NULL DEFAULT 0'); // 1 = criado lá pelo SkalaData, que cuida do nome e do preço
+  coluna('produtos', 'pag_nosso', 'INTEGER NOT NULL DEFAULT 0'); // 1 = criado lá pelo ScalaBot, que cuida do nome e do preço
   coluna('vendas', 'pag_pedido', 'TEXT');
   coluna('vendas', 'forma', 'TEXT'); // pix ou cartao, quando o provedor informa
   db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS ix_vendas_pag ON vendas(pag_pedido) WHERE pag_pedido IS NOT NULL;

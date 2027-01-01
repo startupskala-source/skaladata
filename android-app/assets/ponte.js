@@ -1,4 +1,4 @@
-// Roda antes da página do SkalaData e liga o que ela já usa (voz, avisos, downloads) às funções do celular.
+// Roda antes da página do ScalaBot e liga o que ela já usa (voz, avisos, downloads) às funções do celular.
 // Assim o front não precisa saber que está dentro do app.
 (() => {
   if (window !== window.top || !window.SkalaNativo) return;
@@ -83,7 +83,7 @@
   const menuLateral = (app) => {
     const barra = app.querySelector('.barra'), lista = app.querySelector('#menu');
     const topo = document.createElement('header'), veu = document.createElement('div'); topo.className = 'skala-topo'; veu.className = 'skala-veu';
-    topo.innerHTML = `<button type="button" aria-label="Abrir o menu" aria-expanded="false">${icone('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button><img src="/logo.svg" alt="SkalaData">`;
+    topo.innerHTML = `<button type="button" aria-label="Abrir o menu" aria-expanded="false">${icone('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button><img src="/logo.svg" alt="ScalaBot">`;
     const b = topo.firstChild, abrir = (on) => { app.classList.toggle('skala-menu', on); b.setAttribute('aria-expanded', on); };
     b.onclick = () => abrir(true); veu.onclick = () => abrir(false);
     barra.addEventListener('click', (ev) => { if (ev.target.closest('a,.fim button')) abrir(false); });

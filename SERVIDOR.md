@@ -1,4 +1,4 @@
-# SkalaData ligado 24 horas
+# ScalaBot ligado 24 horas
 
 O GitHub guarda o código, mas não roda o sistema. Ele precisa de um servidor Linux com https.
 

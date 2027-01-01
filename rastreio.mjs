@@ -108,7 +108,7 @@ export function criarRastreio(db, { buscar = fetch, agora = Date.now, avisar = (
   // Teste com nome próprio: a Meta conta eventos de teste de verdade, então nunca mandamos uma compra falsa.
   async function testar(codigo) {
     const p = pixel(); if (!p) throw new Error('Conecte o pixel primeiro'); codigo = String(codigo ?? '').trim(); if (!/^TEST\w{2,20}$/i.test(codigo)) throw new Error('Cole o código que aparece em Testar eventos (começa com TEST)');
-    await mandar([{ event_name: 'TesteSkalaData', event_time: Math.floor(agora() / 1000), event_id: `teste-${agora()}`, action_source: 'chat', user_data: { external_id: [codificar('teste-skaladata')], country: [codificar('br')], client_user_agent: 'SkalaData' } }], p, codigo);
+    await mandar([{ event_name: 'TesteScalaBot', event_time: Math.floor(agora() / 1000), event_id: `teste-${agora()}`, action_source: 'chat', user_data: { external_id: [codificar('teste-skaladata')], country: [codificar('br')], client_user_agent: 'ScalaBot' } }], p, codigo);
     rodar('UPDATE meta_pixel SET parado=0, erro=NULL WHERE id=1'); avisar('links');
   }
   const estado = () => { const p = pixel(); return { pixel: p ? { pixel: p.pixel, ligado: !!p.ligado, quais: p.quais, contato: !!p.contato, parado: !!p.parado, erro: p.erro } : null, fila: um("SELECT COUNT(*) n FROM conversoes WHERE status IN('fila','enviando')").n,

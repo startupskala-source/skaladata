@@ -71,7 +71,7 @@ export function painel(db, { agora, dias = 30, moeda = 'BRL', produto = null, co
   const fechar = (l) => l.map((x) => ({ ...x, valor: mostrar(x.valor), ...('liquido' in x ? { liquido: mostrar(x.liquido) } : {}) }));
   const ordenar = (m) => fechar([...m.values()]).sort((a, b) => b.valor - a.valor || b.qtd - a.qtd);
 
-  // Funil do Meta Ads: anúncio pela Meta, venda pelo SkalaData.
+  // Funil do Meta Ads: anúncio pela Meta, venda pelo ScalaBot.
   const mt = db.prepare(`SELECT COALESCE(SUM(cliques),0) cliques,COALESCE(SUM(visitas),0) visitas,COALESCE(SUM(ics),0) ics,COALESCE(SUM(conversas),0) conversas FROM meta_dias WHERE dia>=? AND dia<=? ${campanha ? 'AND campanha_id=?' : ''}`).get(dia0, diaDe(agora), ...(campanha ? [campanha] : []));
   const doMeta = new Set(todos('SELECT id FROM campanhas WHERE meta_nome IS NOT NULL').map((c) => c.id));
   const iniciadas = todos('SELECT campanha_id,status,produto_id,conexao_id FROM vendas WHERE criado>=?', ini).filter((v) => (!produto || v.produto_id === produto) && (!conexao || v.conexao_id === conexao) && (!campanha || v.campanha_id === campanha));

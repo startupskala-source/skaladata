@@ -35,7 +35,7 @@ export function webmParaOgg(webm) {
     const t = Buffer.concat([h, ...ps]); t.writeUInt32LE(crc(t), 22); paginas.push(t);
   };
   pagina([cab], 0, 2);
-  const v = Buffer.from('SkalaData'), tags = Buffer.alloc(16 + v.length); tags.write('OpusTags'); tags.writeUInt32LE(v.length, 8); v.copy(tags, 12); pagina([tags], 0, 0);
+  const v = Buffer.from('ScalaBot'), tags = Buffer.alloc(16 + v.length); tags.write('OpusTags'); tags.writeUInt32LE(v.length, 8); v.copy(tags, 12); pagina([tags], 0, 0);
   let g = cab.readUInt16LE(10), lote = [], n = 0;
   l.forEach((x, i) => { const s = Math.floor(x.length / 255) + 1; if (n + s > 200) { pagina(lote, g, 0); lote = []; n = 0; } lote.push(x); n += s; g += duracao(x); if (i === l.length - 1) pagina(lote, g, 4); });
   return Buffer.concat(paginas);

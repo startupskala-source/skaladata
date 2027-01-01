@@ -71,3 +71,10 @@ test('com você na conversa, só a palavra-chave exata chama o robô, e responde
     await celular('deixa comigo', 'c2'); await s.diz('sim'); assert.deepEqual(await robo(), ['Começou'], 'você respondeu: ele para');
   } finally { s.fechar(); }
 });
+
+test('saudação: cliente de Angola recebe a hora de Luanda', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2027-01-02T07:30:00Z') }); // 8h30 em Luanda, madrugada no Brasil
+  assert.equal(montarTexto('{saudacao}', { nome: '', telefone: '244923000001' }), 'Bom dia');
+  t.mock.timers.setTime(new Date('2027-01-02T18:00:00Z').getTime()); assert.equal(montarTexto('{saudacao}', { nome: '', telefone: '244923000001' }), 'Boa noite');
+  const h = new Date().getHours(); assert.equal(montarTexto('{saudacao}', { nome: '', telefone: '5511900000001' }), montarTexto('{saudacao}', { nome: '' }, '', Math.random, h));
+});

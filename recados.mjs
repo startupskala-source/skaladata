@@ -67,7 +67,7 @@ ${volta ? `<tr><td align="center" style="padding:8px 28px 0"><table ${tabela} wi
   async function testar(para) { // manda a confirmação de verdade, marcada como teste, para ver o visual na caixa de entrada
     if (!pronto()) throw new Error('Falta o e-mail de envio no arquivo .env'); para = String(para ?? '').trim().toLowerCase(); if (!emailCerto(para)) throw new Error('Confira o e-mail');
     const p = um("SELECT nome,preco FROM produtos WHERE moeda='BRL' ORDER BY nome LIKE 'Solyn%' DESC, id LIMIT 1") ?? { nome: 'Seu produto', preco: 1990 }, k = await carta('pago', { email: para, nome: '', produto: p.nome, valor: p.preco });
-    await mandar(correio(), { ...k, assunto: `Teste do SkalaData: ${k.assunto}` });
+    await mandar(correio(), { ...k, assunto: `Teste do ScalaBot: ${k.assunto}` });
   }
   return { gerou, pagou, girar, estado, carta, testar };
 }

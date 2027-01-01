@@ -8,7 +8,7 @@ export function criarEntregador(db, { agora = Date.now, avisar = () => {}, corre
   const um = (s, ...a) => db.prepare(s).get(...a), todos = (s, ...a) => db.prepare(s).all(...a), rodar = (s, ...a) => db.prepare(s).run(...a);
   rodar("UPDATE envios SET status='fila' WHERE status='enviando'"); // o programa fechou no meio de um envio
   const pronto = () => { const c = correio(); return !!(c.usuario && c.senha); };
-  const falta = () => (!pronto() ? 'Falta o e-mail de envio no arquivo .env' : !endereco() ? 'Falta o SkalaData estar num servidor (Endereço do sistema)' : null);
+  const falta = () => (!pronto() ? 'Falta o e-mail de envio no arquivo .env' : !endereco() ? 'Falta o ScalaBot estar num servidor (Endereço do sistema)' : null);
 
   // Roda dentro do mesmo registro da compra: a venda e o envio entram juntos ou não entram.
   function pagou(vendaId, produto, cliente) {
@@ -48,7 +48,7 @@ export function criarEntregador(db, { agora = Date.now, avisar = () => {}, corre
   }
   async function testar(para) {
     if (!pronto()) throw new Error('Falta o e-mail de envio no arquivo .env'); para = String(para ?? '').trim().toLowerCase(); if (!emailCerto(para)) throw new Error('Confira o e-mail');
-    await mandar(correio(), { para, paraNome: '', assunto: 'Teste do SkalaData', texto: 'Funcionou. É deste endereço que os seus clientes vão receber o produto.', html: '<p style="font:17px/1.5 Arial,sans-serif">Funcionou. É deste endereço que os seus clientes vão receber o produto.</p>' });
+    await mandar(correio(), { para, paraNome: '', assunto: 'Teste do ScalaBot', texto: 'Funcionou. É deste endereço que os seus clientes vão receber o produto.', html: '<p style="font:17px/1.5 Arial,sans-serif">Funcionou. É deste endereço que os seus clientes vão receber o produto.</p>' });
   }
   function abrir(token, marca) {
     if (!/^[\w-]{32}$/.test(token)) return null; const en = um('SELECT * FROM envios WHERE token=?', token); if (!en || en.status === 'cancelado') return null;

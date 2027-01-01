@@ -16,7 +16,9 @@ export function contemPalavra(texto, palavras) {
   return palavras.some((p) => alvo.includes(' ' + p.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' '));
 }
 
-export function montarTexto(modelo, contato, resposta = '', sorteio = Math.random, hora = new Date().getHours()) {
+// O “bom dia” segue o relógio do cliente em Angola; nos outros países, o do sistema.
+const horaDe = (tel) => (/^244\d{9}$/.test(String(tel ?? '')) ? Number(new Intl.DateTimeFormat('pt-PT', { timeZone: 'Africa/Luanda', hour: 'numeric', hourCycle: 'h23' }).format(new Date())) : new Date().getHours());
+export function montarTexto(modelo, contato, resposta = '', sorteio = Math.random, hora = horaDe(contato.telefone)) {
   const nome = contato.nome || '', saudacao = hora >= 5 && hora < 12 ? 'Bom dia' : hora >= 12 && hora < 18 ? 'Boa tarde' : 'Boa noite';
   const valores = { nome: nome.split(' ')[0], nome_completo: nome, telefone: contato.telefone, resposta, saudacao };
   // Primeiro as variações {a|b}; os valores entram depois, para o texto do cliente nunca virar comando.
@@ -491,7 +493,7 @@ export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date
   async function passoAgendada(a) {
     const fim = (status, erro) => { rodar('UPDATE agendadas SET status=?, erro=? WHERE id=?', status, erro, a.id); avisar('agendadas'); };
     const v = um('SELECT v.*,x.tipo FROM conversas v JOIN conexoes x ON x.id=v.conexao_id WHERE v.id=?', a.conversa_id);
-    if (agora() - a.quando > 6 * 3600e3) return fim('falhou', 'O SkalaData estava desligado nessa hora');
+    if (agora() - a.quando > 6 * 3600e3) return fim('falhou', 'O ScalaBot estava desligado nessa hora');
     if (v.tipo === 'qr' && canal?.estado(v.conexao_id).estado === 'caiu') return; // espera voltar
     rodar("UPDATE agendadas SET status='enviando' WHERE id=?", a.id); // se cair no meio, não envia em dobro
     if (a.fluxo_id) { try { await iniciarFluxo(a.fluxo_id, v.id); return fim('enviada', null); } catch (x) { return fim('falhou', x.message); } }

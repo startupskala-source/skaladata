@@ -55,7 +55,7 @@ test('cópia de segurança: abre, leva os arquivos para a outra pasta e avisa qu
   const s = await subir();
   try {
     await s.api('POST', 'produtos', { nome: 'Guardado', preco: 100, moeda: 'BRL' }); writeFileSync(join(s.pasta, 'arquivos', 'f1'), 'midia'); const fora = mkdtempSync(join(tmpdir(), 'fora-'));
-    assert.match((await s.api('POST', 'contingencia/pasta', { pasta: 'copias' })).erro, /completo/); assert.match((await s.api('POST', 'contingencia/pasta', { pasta: join(fora, 'nada') })).erro, /não existe/); assert.match((await s.api('POST', 'contingencia/pasta', { pasta: s.pasta })).erro, /fora do SkalaData/);
+    assert.match((await s.api('POST', 'contingencia/pasta', { pasta: 'copias' })).erro, /completo/); assert.match((await s.api('POST', 'contingencia/pasta', { pasta: join(fora, 'nada') })).erro, /não existe/); assert.match((await s.api('POST', 'contingencia/pasta', { pasta: s.pasta })).erro, /fora do ScalaBot/);
     assert.ok((await s.api('POST', 'contingencia/pasta', { pasta: fora })).ok); const r = await s.api('POST', 'contingencia/copiar'); assert.ok(r.ok && r.extra.ok, JSON.stringify(r)); const alvo = join(fora, 'SkalaData - copias'); assert.ok(existsSync(join(alvo, 'arquivos', 'f1')));
     const arq = readdirSync(alvo).find((f) => f.endsWith('.db')), c = new DatabaseSync(join(alvo, arq), { readOnly: true }); assert.equal(c.prepare('SELECT nome FROM produtos').get().nome, 'Guardado'); c.close(); assert.equal((await s.api('POST', 'contingencia/copiar')).extra.novos, 0);
     s.db.prepare("UPDATE config SET valor=? WHERE chave='contingencia_pasta'").run(join(fora, 'sumiu')); const x = await s.api('POST', 'contingencia/copiar'); assert.ok(x.ok); assert.match(x.extra.erro, /pen drive/);

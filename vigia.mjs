@@ -1,4 +1,4 @@
-// Mantém o SkalaData ligado sem janela: se ele cair, liga de novo.
+// Mantém o ScalaBot ligado sem janela: se ele cair, liga de novo.
 //   node vigia.mjs          liga (não faz nada se já estiver ligado)
 //   node vigia.mjs parar    desliga
 import { spawn } from 'node:child_process';
@@ -15,9 +15,9 @@ if (process.argv[2] === 'parar') {
   let p; try { p = JSON.parse(readFileSync(PIDS, 'utf8')); } catch { p = null; }
   if (p && await ocupada()) for (const id of [p.vigia, p.sistema]) try { process.kill(id); } catch { /* já tinha saído */ } // só mata o que o arquivo diz se o sistema responde: o número pode ter ido para outro programa
   rmSync(PIDS, { force: true }); for (let i = 0; i < 20 && await ocupada(); i++) await espera(250);
-  const ainda = await ocupada(); console.log(ainda ? 'O SkalaData continua aberto por outra janela. Feche essa janela.' : 'SkalaData desligado.'); process.exit(ainda ? 1 : 0);
+  const ainda = await ocupada(); console.log(ainda ? 'O ScalaBot continua aberto por outra janela. Feche essa janela.' : 'ScalaBot desligado.'); process.exit(ainda ? 1 : 0);
 }
-if (await ocupada()) { console.log('O SkalaData já está ligado.'); process.exit(0); } // dois ao mesmo tempo derrubam o WhatsApp
+if (await ocupada()) { console.log('O ScalaBot já está ligado.'); process.exit(0); } // dois ao mesmo tempo derrubam o WhatsApp
 try { if (statSync(LOG).size > 5e6) rmSync(LOG); } catch { /* ainda não existe */ }
 const log = openSync(LOG, 'a'); let quedas = [];
 process.on('exit', () => closeSync(log));

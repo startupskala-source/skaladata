@@ -1,4 +1,4 @@
-# SkalaData
+# ScalaBot
 
 Atendimento, funil, fluxos, disparos e métricas para vender no WhatsApp.
 
@@ -29,4 +29,4 @@ Avisa quando um WhatsApp cai, passa os fluxos e os links rastreados para o núme
 2. Em https://www.mercadopago.com.br/developers/panel/app crie uma aplicação (pagamentos online, Checkout Transparente, API Orders) e copie o Access Token das credenciais de produção.
 3. Cole em `MP_ACCESS_TOKEN=`, no arquivo `.env`, e salve. Não precisa reiniciar. Em Vendas, clique em “Conferir chave do Pix”.
 
-O SkalaData pergunta ao Mercado Pago se o Pix foi pago, então funciona sem endereço na internet. Ele precisa estar ligado para confirmar.
+O ScalaBot pergunta ao Mercado Pago se o Pix foi pago, então funciona sem endereço na internet. Ele precisa estar ligado para confirmar.
