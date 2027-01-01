@@ -23,7 +23,7 @@ pais(/Luanda/.test(Intl.DateTimeFormat().resolvedOptions().timeZone ?? '') ? 'ao
 if (/^\d{10,15}$/.test(V.whatsapp ?? '')) { $('#breve').hidden = true; todos('[data-comprar]').forEach((a) => { a.hidden = false; a.href = `https://wa.me/${V.whatsapp}?text=${encodeURIComponent(V.mensagem ?? '')}`; }); }
 
 // vsl: cenas em HTML com um relógio só. Com V.video preenchido, entra o vídeo gravado no lugar.
-const vsl = $('#vsl'), cenas = todos('.cena'), TEMPO = [6.5, 5.5, 4, 9.5, 10, 7, 5.5], IC = { toca: 'M8 5.200v13.600a1 1 0 0 0 1.500.9l11-6.800a1 1 0 0 0 0-1.800l-11-6.800A1 1 0 0 0 8 5.200z', pausa: 'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z', mudo: 'M4 9v6h4l5 4V5L8 9zM16 9.500l5 5-1.200 1.200-5-5zM21 9.500l-5 5 1.200 1.200 5-5z', som: 'M4 9v6h4l5 4V5L8 9zM15.500 8.500a5 5 0 0 1 0 7l-1.200-1.200a3.300 3.300 0 0 0 0-4.600zM18 6a8.500 8.500 0 0 1 0 12l-1.200-1.200a6.800 6.800 0 0 0 0-9.600z', volta: 'M12 5V1.500L7 6l5 4.500V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z', cheia: 'M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z' };
+const vsl = $('#vsl'), cenas = todos('.cena'), BASE = [6.5, 5.5, 4, 9.5, 10, 7, 5.5], TEMPO = [4.2, 3.6, 2.8, 5.6, 6.2, 4.4, 4], IC = { toca: 'M8 5.200v13.600a1 1 0 0 0 1.500.9l11-6.800a1 1 0 0 0 0-1.800l-11-6.800A1 1 0 0 0 8 5.200z', pausa: 'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z', mudo: 'M4 9v6h4l5 4V5L8 9zM16 9.500l5 5-1.200 1.200-5-5zM21 9.500l-5 5 1.200 1.200 5-5z', som: 'M4 9v6h4l5 4V5L8 9zM15.500 8.500a5 5 0 0 1 0 7l-1.200-1.200a3.300 3.300 0 0 0 0-4.600zM18 6a8.500 8.500 0 0 1 0 12l-1.200-1.200a6.800 6.800 0 0 0 0-9.600z', volta: 'M12 5V1.500L7 6l5 4.500V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z', cheia: 'M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z' };
 const desenho = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 // narração: um áudio por cena. A cena espera a fala terminar, então trocar a voz não desencontra nada.
 const dura = [], fala = () => { if (t < (dura[atual] ?? Infinity)) voz.play().catch(() => {}); }; // passou do fim da fala: fica em silêncio até a próxima cena
@@ -32,15 +32,19 @@ if (V.voz) {
   voz.onloadedmetadata = () => { if (Math.abs(voz.currentTime - t) > .3 && t < voz.duration) voz.currentTime = t; }; // ao pular na barra, a fala começa no mesmo ponto
   $('#aviso-som').textContent = 'Ligue o som. As legendas também contam tudo.'; $('#som').hidden = false; $('#som').innerHTML = desenho('som');
   $('#som').onclick = () => { voz.muted = !voz.muted; $('#som').innerHTML = desenho(voz.muted ? 'mudo' : 'som'); $('#som').setAttribute('aria-label', voz.muted ? 'Ligar o som' : 'Tirar o som'); };
-  falas.forEach((f, i) => { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { dura[i] = a.duration; TEMPO[i] = Math.max(TEMPO[i], a.duration + .5); if (!V.video) $('.capa-t').textContent = `Veja em ${Math.round(TEMPO.reduce((x, y) => x + y))} segundos`; }; a.src = f; });
+  falas.forEach((f, i) => { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { dura[i] = a.duration; TEMPO[i] = Math.max(TEMPO[i], a.duration + .35); ritmo(); }; a.src = f; });
 }
+// cada cena solta os elementos no compasso dela; a legenda entra palavra por palavra
+function ritmo() { cenas.forEach((c, i) => c.style.setProperty('--k', Math.min(1, TEMPO[i] / BASE[i]))); if (!V.video) $('.capa-t').textContent = `Veja em ${Math.round(TEMPO.reduce((x, y) => x + y))} segundos`; }
+const palavras = (e, cls) => { e.innerHTML = e.textContent.trim().split(/ +/).map((w, n) => `<span class="${cls}" style="--n:${n}">${w}</span>`).join(' '); };
+todos('.leg').forEach((e) => { e.classList.remove('a'); palavras(e, 'pal'); }); ritmo();
 let atual = -1, t = 0, andando = false, antes = 0;
 function cena(i, de = 0) { atual = i; t = de; cenas.forEach((c) => c.classList.remove('on')); void vsl.offsetWidth; cenas[i].classList.add('on'); if (de) cenas[i].getAnimations({ subtree: true }).forEach((a) => { a.currentTime = de * 1000; }); progresso(); if (V.voz) { voz.src = falas[i]; voz.currentTime = de; if (andando) fala(); } }
 function estado(liga) { andando = liga; vsl.classList.toggle('parado', !liga); const fim = !liga && atual === cenas.length - 1 && t >= TEMPO.at(-1); $('#pausar').innerHTML = desenho(liga ? 'pausa' : fim ? 'volta' : 'toca'); $('#pausar').setAttribute('aria-label', liga ? 'Pausar' : fim ? 'Ver de novo' : 'Continuar'); if (V.voz) { if (liga) fala(); else voz.pause(); } if (liga) { antes = performance.now(); requestAnimationFrame(passo); } }
 function passo(agora) {
   if (!andando) return; t += Math.min(.25, (agora - antes) / 1000); antes = agora;
   progresso();
-  if (atual === 5) { const k = Math.min(1, Math.max(0, (t - .3) / 2.400)), m = raiz.dataset.pais === 'ao' ? 845000 : 4870; $('#conta').textContent = Math.round(m * (1 - (1 - k) ** 3)).toLocaleString('pt-BR'); }
+  if (atual === 5) { const k = Math.min(1, Math.max(0, (t - .2) / 1.300)), m = raiz.dataset.pais === 'ao' ? 845000 : 4870; $('#conta').textContent = Math.round(m * (1 - (1 - k) ** 3)).toLocaleString('pt-BR'); }
   if (t >= TEMPO[atual]) { if (atual + 1 < cenas.length) cena(atual + 1); else return estado(false); }
   requestAnimationFrame(passo);
 }
@@ -56,3 +60,10 @@ $('#tocar').onclick = (ev) => { $('#tocar').hidden = true; if (V.video) { const 
 $('#pausar').onclick = () => { if (!andando && atual === cenas.length - 1 && t >= TEMPO.at(-1)) cena(0); estado(!andando); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && andando) estado(false); });
 if (V.video) { $('.capa-t').textContent = 'Assistir ao vídeo'; $('.chama p').hidden = true; }
+
+// motions da página: entram uma vez, rápidos, quando aparecem. Sem JavaScript ou com “reduzir movimento”, tudo já está à vista.
+if (!matchMedia('(prefers-reduced-motion:reduce)').matches && 'IntersectionObserver' in window) {
+  const olho = new IntersectionObserver((l) => l.filter((e) => e.isIntersecting).forEach((e, n) => { olho.unobserve(e.target); e.target.style.setProperty('--w', `${Math.min(n, 5) * 55}ms`); e.target.classList.add('visto'); }), { rootMargin: '0px 0px -7% 0px', threshold: .06 });
+  todos('.sec>h2,.abre,.bento>*,.versus>*,.versus li,.dois,.passos>li,.conta,.oferta,.leva li,.perguntas details').forEach((e) => { e.classList.add('surge'); olho.observe(e); });
+  if (matchMedia('(hover:hover)').matches) todos('.ct').forEach((c) => { c.onpointermove = (ev) => { const r = c.getBoundingClientRect(); c.style.setProperty('--x', `${ev.clientX - r.left}px`); c.style.setProperty('--y', `${ev.clientY - r.top}px`); }; });
+}
