@@ -25,28 +25,30 @@ if (/^\d{10,15}$/.test(V.whatsapp ?? '')) { $('#breve').hidden = true; todos('[d
 // vsl: cenas em HTML com um relógio só. Com V.video preenchido, entra o vídeo gravado no lugar.
 const vsl = $('#vsl'), cenas = todos('.cena'), TEMPO = [6.5, 5.5, 4, 9.5, 10, 7, 5.5], IC = { toca: 'M8 5.200v13.600a1 1 0 0 0 1.500.9l11-6.800a1 1 0 0 0 0-1.800l-11-6.800A1 1 0 0 0 8 5.200z', pausa: 'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z', mudo: 'M4 9v6h4l5 4V5L8 9zM16 9.500l5 5-1.200 1.200-5-5zM21 9.500l-5 5 1.200 1.200 5-5z', som: 'M4 9v6h4l5 4V5L8 9zM15.500 8.500a5 5 0 0 1 0 7l-1.200-1.200a3.300 3.300 0 0 0 0-4.600zM18 6a8.500 8.500 0 0 1 0 12l-1.200-1.200a6.800 6.800 0 0 0 0-9.600z', volta: 'M12 5V1.500L7 6l5 4.500V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z', cheia: 'M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z' };
 const desenho = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
-if (matchMedia('(max-width:680px)').matches) { // no celular o fluxo desce em vez de andar para o lado
-  const LUGAR = [[145, 4], [145, 104], [145, 204], [16, 318], [284, 318]], FIO = ['M220 72V104', 'M220 172V204', 'M220 272C220 300 86 286 86 318', 'M220 272C220 300 354 286 354 318'];
-  $('.c4 svg').setAttribute('viewBox', '0 0 440 392'); todos('.c4 .bl').forEach((g, i) => { const r = g.querySelector('rect'), x = LUGAR[i][0] - r.getAttribute('x'), y = LUGAR[i][1] - r.getAttribute('y'); g.querySelectorAll('rect,text').forEach((n) => { n.setAttribute('x', +n.getAttribute('x') + x); n.setAttribute('y', +n.getAttribute('y') + y); }); }); todos('.c4 path').forEach((n, i) => n.setAttribute('d', FIO[i]));
-}
 // narração: um áudio por cena. A cena espera a fala terminar, então trocar a voz não desencontra nada.
+const dura = [], fala = () => { if (t < (dura[atual] ?? Infinity)) voz.play().catch(() => {}); }; // passou do fim da fala: fica em silêncio até a próxima cena
 const voz = new Audio(), falas = TEMPO.map((_, i) => `${V.voz}${i + 1}.mp3`);
 if (V.voz) {
+  voz.onloadedmetadata = () => { if (Math.abs(voz.currentTime - t) > .3 && t < voz.duration) voz.currentTime = t; }; // ao pular na barra, a fala começa no mesmo ponto
   $('#aviso-som').textContent = 'Ligue o som. As legendas também contam tudo.'; $('#som').hidden = false; $('#som').innerHTML = desenho('som');
   $('#som').onclick = () => { voz.muted = !voz.muted; $('#som').innerHTML = desenho(voz.muted ? 'mudo' : 'som'); $('#som').setAttribute('aria-label', voz.muted ? 'Ligar o som' : 'Tirar o som'); };
-  falas.forEach((f, i) => { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { TEMPO[i] = Math.max(TEMPO[i], a.duration + .5); segs[i].style.setProperty('--n', TEMPO[i]); if (!V.video) $('.capa-t').textContent = `Veja em ${Math.round(TEMPO.reduce((x, y) => x + y))} segundos`; }; a.src = f; });
+  falas.forEach((f, i) => { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { dura[i] = a.duration; TEMPO[i] = Math.max(TEMPO[i], a.duration + .5); if (!V.video) $('.capa-t').textContent = `Veja em ${Math.round(TEMPO.reduce((x, y) => x + y))} segundos`; }; a.src = f; });
 }
 let atual = -1, t = 0, andando = false, antes = 0;
-function cena(i) { atual = i; t = 0; cenas.forEach((c) => c.classList.remove('on')); void vsl.offsetWidth; cenas[i].classList.add('on'); segs.forEach((s, k) => s.style.setProperty('--p', k < i ? '100%' : '0%')); if (V.voz) { voz.src = falas[i]; if (andando) voz.play().catch(() => {}); } }
-function estado(liga) { andando = liga; vsl.classList.toggle('parado', !liga); const fim = !liga && atual === cenas.length - 1 && t >= TEMPO.at(-1); $('#pausar').innerHTML = desenho(liga ? 'pausa' : fim ? 'volta' : 'toca'); $('#pausar').setAttribute('aria-label', liga ? 'Pausar' : fim ? 'Ver de novo' : 'Continuar'); if (V.voz) { if (liga && !voz.ended) voz.play().catch(() => {}); else voz.pause(); } if (liga) { antes = performance.now(); requestAnimationFrame(passo); } }
+function cena(i, de = 0) { atual = i; t = de; cenas.forEach((c) => c.classList.remove('on')); void vsl.offsetWidth; cenas[i].classList.add('on'); if (de) cenas[i].getAnimations({ subtree: true }).forEach((a) => { a.currentTime = de * 1000; }); progresso(); if (V.voz) { voz.src = falas[i]; voz.currentTime = de; if (andando) fala(); } }
+function estado(liga) { andando = liga; vsl.classList.toggle('parado', !liga); const fim = !liga && atual === cenas.length - 1 && t >= TEMPO.at(-1); $('#pausar').innerHTML = desenho(liga ? 'pausa' : fim ? 'volta' : 'toca'); $('#pausar').setAttribute('aria-label', liga ? 'Pausar' : fim ? 'Ver de novo' : 'Continuar'); if (V.voz) { if (liga) fala(); else voz.pause(); } if (liga) { antes = performance.now(); requestAnimationFrame(passo); } }
 function passo(agora) {
   if (!andando) return; t += Math.min(.25, (agora - antes) / 1000); antes = agora;
-  segs[atual].style.setProperty('--p', `${Math.min(100, t / TEMPO[atual] * 100)}%`);
+  progresso();
   if (atual === 5) { const k = Math.min(1, Math.max(0, (t - .3) / 2.400)), m = raiz.dataset.pais === 'ao' ? 845000 : 4870; $('#conta').textContent = Math.round(m * (1 - (1 - k) ** 3)).toLocaleString('pt-BR'); }
   if (t >= TEMPO[atual]) { if (atual + 1 < cenas.length) cena(atual + 1); else return estado(false); }
   requestAnimationFrame(passo);
 }
-const segs = TEMPO.map((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--n', n); b.setAttribute('aria-label', `Ir para a parte ${i + 1} de ${TEMPO.length}`); b.onclick = () => { cena(i); if (!andando) estado(true); }; $('#segs').append(b); return b; });
+// uma barra só, do começo ao fim do vídeo. Tocar nela leva àquele ponto exato.
+const barra = $('#barra'), vai = (i, de) => { cena(Math.max(0, Math.min(cenas.length - 1, i)), de); if (!andando) estado(true); };
+function progresso() { const total = TEMPO.reduce((x, y) => x + y), p = Math.min(1, (TEMPO.slice(0, atual).reduce((x, y) => x + y, 0) + Math.min(t, TEMPO[atual])) / total); barra.firstElementChild.style.transform = `scaleX(${p})`; barra.setAttribute('aria-valuenow', Math.round(p * 100)); }
+barra.onclick = (ev) => { const c = barra.getBoundingClientRect(); let s = (ev.clientX - c.left) / c.width * TEMPO.reduce((x, y) => x + y), i = 0; while (i < TEMPO.length - 1 && s >= TEMPO[i]) s -= TEMPO[i++]; vai(i, Math.max(0, s)); };
+barra.onkeydown = (ev) => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[ev.key]; if (d) { ev.preventDefault(); vai(atual + d); } };
 $('#cheia').innerHTML = desenho('cheia'); if (!vsl.requestFullscreen) $('#cheia').hidden = true;
 $('#cheia').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : vsl.requestFullscreen());
 // o foco só vai para a pausa quando a pessoa usa o teclado

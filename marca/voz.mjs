@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 export const FALAS = [
   'São onze e quarenta e sete da noite. Um cliente viu o seu anúncio e mandou: oi, ainda tem?',
   'Você está dormindo. E para responder todo mundo, teria que pagar alguém acordado a madrugada inteira.',
-  'Ou ligar o SkalaData: a plataforma feita para X um no WhatsApp.',
+  'Ou ligar o SkalaData: a plataforma de X um do WhatsApp.',
   'Você monta a conversa uma vez, em blocos. Ele segue o seu roteiro: manda o áudio, faz a pergunta e espera a resposta. Se a pessoa some, ele chama de novo.',
   'Quando ela diz que quer, ele cobra na hora. Pagamento confirmado, o produto segue na mesma conversa.',
   'De manhã, você abre o painel e vê quanto vendeu. E quanto sobrou de lucro.',
