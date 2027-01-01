@@ -2,8 +2,8 @@
 const $ = (s) => document.querySelector(s), papo = $('#papo'), resp = $('#resp'), agora = $('#agora');
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NOS = {
-  inicio: [14, 176, '#e2550a', 'Início', 'Escreveu “crochê”'], texto: [200, 106, '#2563eb', 'Texto', 'Boas-vindas'], pergunta: [386, 176, '#e2550a', 'Pergunta', 'Quer ver por dentro?'],
-  pix: [572, 40, '#0d8746', 'Cobrar no Pix', 'Apostila de crochê'], entrega: [572, 178, '#7c3aed', 'Entregar', 'Manda o arquivo'], tchau: [572, 330, '#2563eb', 'Texto', 'Deixa a porta aberta'],
+  inicio: [14, 176, '#e85a0c', 'Início', 'Escreveu “crochê”'], texto: [200, 106, '#0e4a37', 'Texto', 'Boas-vindas'], pergunta: [386, 176, '#e85a0c', 'Pergunta', 'Quer ver por dentro?'],
+  pix: [572, 40, '#1b8a63', 'Cobrar no Pix', 'Apostila de crochê'], entrega: [572, 178, '#0e4a37', 'Entregar', 'Manda o arquivo'], tchau: [572, 330, '#0e4a37', 'Texto', 'Deixa a porta aberta'],
 };
 const FIOS = [['inicio', 'texto'], ['texto', 'pergunta'], ['pergunta', 'pix', 'sim'], ['pix', 'entrega'], ['pergunta', 'tchau', 'não']];
 const L = 154, A = 66;
