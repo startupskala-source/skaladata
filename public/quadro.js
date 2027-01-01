@@ -53,7 +53,8 @@ export const alcancados = (passos, inicio) => {
 
 const CURTO = { mensagem: 'Texto', item: 'Da Biblioteca', midia: 'Mídia', figurinha: 'Figurinha', chave: 'Chave Pix', pergunta: 'Pergunta', espera: 'Espera', condicao: 'Decidir pela resposta', tem_etiqueta: 'Decidir pela etiqueta', sorteio: 'Teste A/B', etiqueta: 'Etiqueta', etapa: 'Etapa do funil', venda: 'Venda iniciada', cobrar: 'Cobrar no Pix', humano: 'Atendente', fim: 'Fim' };
 const ICONE = { mensagem: 'texto', item: 'acervo', midia: 'criativo', figurinha: 'estrela', chave: 'copia', pergunta: 'conversa', espera: 'relogio', condicao: 'fluxo', tem_etiqueta: 'filtro', sorteio: 'porcento', etiqueta: 'salvo', etapa: 'crm', venda: 'venda', cobrar: 'carteira', humano: 'contato', fim: 'sair' };
-const COR = { mensagem: '#2563eb', item: '#2563eb', midia: '#2563eb', figurinha: '#2563eb', chave: '#16a34a', cobrar: '#16a34a', venda: '#16a34a', pergunta: '#f26a0a', espera: '#d99a00', condicao: '#7c3aed', tem_etiqueta: '#7c3aed', sorteio: '#7c3aed', etiqueta: '#6b6b78', etapa: '#6b6b78', humano: '#dc2f22', fim: '#dc2f22' }; // azul manda, laranja pergunta, amarelo espera, verde vende, roxo decide, vermelho encerra
+const corViva = (v) => getComputedStyle(document.documentElement).getPropertyValue(v.slice(4, -1)).trim(); // o mapa é um canvas e não entende var()
+const COR = { mensagem: 'var(--b-fala)', item: 'var(--b-fala)', midia: 'var(--b-fala)', figurinha: 'var(--b-fala)', chave: 'var(--b-venda)', cobrar: 'var(--b-venda)', venda: 'var(--b-venda)', pergunta: 'var(--b-cliente)', espera: 'var(--b-regra)', condicao: 'var(--b-regra)', tem_etiqueta: 'var(--b-regra)', sorteio: 'var(--b-regra)', etiqueta: 'var(--b-regra)', etapa: 'var(--b-regra)', humano: 'var(--b-cliente)', fim: 'var(--b-regra)' }; // fala do robô, dinheiro, vez do cliente ou de uma pessoa, e regra
 const GRUPOS = [['Enviar', ['mensagem', 'midia', 'figurinha', 'item']], ['Conversar', ['pergunta', 'espera', 'humano', 'fim']], ['Vender', ['cobrar', 'chave', 'venda']], ['Escolher o caminho', ['condicao', 'tem_etiqueta', 'sorteio']], ['Organizar o contato', ['etiqueta', 'etapa']]];
 const INI = '@inicio';
 
@@ -103,7 +104,7 @@ export function criarQuadro({ $, e, ic, op, achar, acharRef, avisar, ler, trocar
   const no = (id) => area?.querySelector(`.qd-no[data-id="${CSS.escape(id)}"]`);
   function pintar() {
     const f = F(), ok = alcancados(f.passos, f.inicio); alturas.clear();
-    $('.qd-nos', area).innerHTML = `<div class="qd-no qd-ini" data-id="${INI}" tabindex="0" role="button" aria-label="Início: quando o fluxo começa" style="--c:#f26a0a;left:${f.ini[0]}px;top:${f.ini[1]}px">${corpoIni()}</div>` + f.passos.map(cartao).join('');
+    $('.qd-nos', area).innerHTML = `<div class="qd-no qd-ini" data-id="${INI}" tabindex="0" role="button" aria-label="Início: quando o fluxo começa" style="--c:var(--b-cliente);left:${f.ini[0]}px;top:${f.ini[1]}px">${corpoIni()}</div>` + f.passos.map(cartao).join('');
     for (const p of f.passos) no(p.id).classList.toggle('fora', !ok.has(p.id));
     marcar(); ligar(); situacao();
   }
@@ -145,7 +146,7 @@ export function criarQuadro({ $, e, ic, op, achar, acharRef, avisar, ler, trocar
   function mapa() { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; pintarMapa(); }); }
   function pintarMapa() {
     const c = area?.isConnected && $('.qd-mapa', area); if (!c || !c.offsetWidth || !F()) return; const g = c.getContext('2d'), [a, b, x, y] = caixa(), m = 24, z = Math.min(.22, (c.width - m * 2) / (x - a), (c.height - m * 2) / (y - b)), ox = (c.width - (x - a) * z) / 2 - a * z, oy = (c.height - (y - b) * z) / 2 - b * z; conta = { z, ox, oy }; const tinta = getComputedStyle(c).getPropertyValue('--cor').trim() || '#fff';
-    g.clearRect(0, 0, c.width, c.height); for (const p of [{ x: F().ini[0], y: F().ini[1] }, ...F().passos]) { g.fillStyle = COR[p.tipo] ?? '#f26a0a'; g.globalAlpha = p.id === sel ? 1 : .8; g.fillRect(p.x * z + ox, p.y * z + oy, Math.max(4, LARG * z), Math.max(4, 110 * z)); }
+    g.clearRect(0, 0, c.width, c.height); for (const p of [{ x: F().ini[0], y: F().ini[1] }, ...F().passos]) { g.fillStyle = corViva(COR[p.tipo] ?? 'var(--b-cliente)'); g.globalAlpha = p.id === sel ? 1 : .8; g.fillRect(p.x * z + ox, p.y * z + oy, Math.max(4, LARG * z), Math.max(4, 110 * z)); }
     g.globalAlpha = 1; g.strokeStyle = tinta; g.lineWidth = 3; g.strokeRect(-v.x / v.z * z + ox, -v.y / v.z * z + oy, area.clientWidth / v.z * z, area.clientHeight / v.z * z);
   }
 
