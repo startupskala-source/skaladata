@@ -4,6 +4,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const e = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const S = { eu: null, d: {}, dias: 30, busca: '', conv: null };
 document.documentElement.dataset.tema = localStorage.getItem('skala.visual') === 'escuro' ? 'escuro' : 'claro'; // o claro é o padrão desde 01/01/2027
+// No computador a tela inteira acompanha a largura da janela, como se tivesse 1815 px: cabe mais coisa com a escala do Windows em 125% ou 150%. No toque fica no tamanho normal.
+const escalaTela = () => (innerWidth >= 900 && matchMedia('(pointer: fine)').matches ? Math.min(1, Math.max(.7, innerWidth / 1815)) : 1), ajustarTela = () => document.documentElement.style.setProperty('--z', escalaTela().toFixed(3));
+ajustarTela(); addEventListener('resize', ajustarTela);
 const MOEDAS = [['BRL', 'Real (R$)'], ['AOA', 'Kwanza (Kz)'], ['USD', 'Dólar (US$)']];
 const dinheiro = (c, m = 'BRL') => { const n = (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return { BRL: 'R$ ', AOA: 'Kz ', USD: 'US$ ' }[m] + n; };
 const centavos = (t) => { t = String(t).trim().replace(/\s/g, ''); t = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t; const n = Number(t); if (!t || !Number.isFinite(n) || n < 0) throw new Error('Valor inválido'); return Math.round(n * 100); };
@@ -992,7 +995,8 @@ document.addEventListener('keydown', (ev) => { if (ev.target.id === 'achar' && e
 let donoMenu = null;
 function menu(b, itens) {
   const m = document.createElement('div'); m.id = 'suspenso'; m.setAttribute('role', 'group'); m.innerHTML = itens; document.body.append(m); donoMenu = b; b.setAttribute('aria-expanded', 'true');
-  const r = b.getBoundingClientRect(), cabe = r.bottom + 6 + m.offsetHeight < innerHeight; m.style.top = (cabe ? r.bottom + 6 : Math.max(8, r.top - m.offsetHeight - 6)) + 'px'; m.style.left = Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + 'px'; $('a,button', m).focus();
+  const r = b.getBoundingClientRect(), z = escalaTela(), { width: l, height: h } = m.getBoundingClientRect(); // posição na tela; o menu também encolhe, por isso divide
+  m.style.top = (r.bottom + 6 + h < innerHeight ? r.bottom + 6 : Math.max(8, r.top - h - 6)) / z + 'px'; m.style.left = Math.max(8, Math.min(r.right - l, innerWidth - l - 8)) / z + 'px'; $('a,button', m).focus();
 }
 function fecharMenu(foco) { const m = $('#suspenso'); if (!m) return false; m.remove(); donoMenu?.setAttribute('aria-expanded', 'false'); if (foco) donoMenu?.focus(); donoMenu = null; return true; }
 document.addEventListener('click', (ev) => { const m = $('#suspenso'); if (!m) return; const mesmo = donoMenu?.contains(ev.target); if (mesmo) { ev.stopPropagation(); fecharMenu(); } else if (m.contains(ev.target)) setTimeout(fecharMenu); else fecharMenu(); }, true);

@@ -7,7 +7,7 @@
   --cor:#1443d8;--cor-claro:#e4ebff;--sobre:#fff;--bom:#1443d8;--ruim:#c0261c;--gelo:#f4f6fb;--cofre:#1443d8;--fala:#dbe5ff;
   --b-fala:#1443d8;--b-venda:#0b0e14;--b-cliente:#3f86f5;--b-regra:#8791a5;--mapa:#b4c3e6;
   --fundo:radial-gradient(900px 620px at -4% -8%,#9db8ff 0,transparent 68%),radial-gradient(900px 700px at 104% 4%,#c3d3ff 0,transparent 64%),radial-gradient(1100px 760px at 78% 112%,#8fadff 0,transparent 66%),linear-gradient(160deg,#eef3ff,#dfe8ff);
-  --v-folha:linear-gradient(180deg,#ffffffc9,#ffffffa3);--v-cartao:#ffffffb0;--v-firme:#ffffffe8;--v-borda:#ffffffe6;--v-luz:inset 0 1px 0 #fff,0 10px 30px -12px #1443d83d;--v-janela:#ffffffe0}
+  --v-folha:linear-gradient(180deg,#ffffffc9,#ffffffa3);--v-cartao:#ffffffb0;--v-firme:#ffffffe8;--v-borda:#ffffffe6;--v-luz:inset 0 1px 0 #fff,0 10px 30px -12px #1443d83d;--v-janela:#fffffff0}
 :root[data-tema=escuro]{--chao:#07090e;--papel:#0d1119;--folha:#0d1119;--tinta:#eef1f8;--fraca:#a5aec0;--linha:#212837;--marca:#2a5cf0;--marca-f:#2350d6;--marca-claro:#16213f;--ativo:#2a5cf0;--sinal:#4478ff;--nota:#16213f;--nota-tx:#bcd0ff;
   --cor:#8fb0ff;--cor-claro:#16213f;--sobre:#07090e;--bom:#8fb0ff;--ruim:#ff9a90;--gelo:#0a0d14;--cofre:#1239b8;--fala:#1a2d66;--b-fala:#3f74ff;--b-venda:#6f8fe0;--b-cliente:#5b9dff;--b-regra:#5f6a80;--mapa:#33415f;--bg-fff:#0d1119;
   --fundo:radial-gradient(900px 620px at -4% -8%,#173a9e 0,transparent 66%),radial-gradient(900px 700px at 104% 4%,#0e2050 0,transparent 62%),radial-gradient(1100px 760px at 78% 112%,#12318c 0,transparent 64%),linear-gradient(160deg,#0a0e18,#06080d);
@@ -15,11 +15,13 @@
 html{background:var(--chao)}body{font:15px/1.5 var(--letra);background:var(--fundo) fixed!important;color:var(--tinta)}
 h1,h2,h3,.num,.pn-valor{font-family:var(--titulo);font-weight:700;letter-spacing:-.022em}h1{font-size:32px;line-height:1.1}h2{font-size:18px}b,strong,th{font-weight:600}
 :focus-visible{outline:2px solid var(--sinal);outline-offset:2px}::selection{background:var(--sinal);color:#fff}
+/* tamanho: --z vem do app.js. O quadro volta ao tamanho real por dentro, porque arrastar depende da posição exata do mouse */
+#raiz,#janela,#suspenso,#aviso{zoom:var(--z,1)}.qd-area{zoom:calc(1/var(--z,1))}.qd-mais,.qd-zoom,.qd-mapa{zoom:var(--z,1)}#janela{max-height:calc(90vh/var(--z,1))}
 /* moldura: o menu fica no chão azulado e o trabalho acontece numa folha só */
 .app .barra{background:none;border:0;color:var(--tinta);padding:18px 12px 16px;scrollbar-color:var(--linha) transparent}
 .cima{background:none!important;border:0!important;backdrop-filter:none;padding:0 20px 0 6px}.cima button{color:var(--fraca)}.cima-busca{font-size:15px}.cima-b b{background:var(--sinal)}.cima .tema{background:var(--linha)}.cima .tema[aria-checked=true]{background:var(--marca)}
 @media(min-width:761px){.app{grid-template-columns:248px minmax(0,1fr)}.app.fino{grid-template-columns:72px minmax(0,1fr)}.app>main{background:var(--v-folha);border:1px solid var(--v-borda);border-width:1px 0 0 1px;border-radius:24px 0 0 0;box-shadow:inset 1px 1px 0 #ffffff80}:root[data-tema=escuro] .app>main{box-shadow:none}}
-.pag{padding:30px 32px 44px;max-width:1440px}
+.pag{padding:30px 32px 44px;max-width:1640px}
 :root:not([data-tema=escuro]) :is(.barra .marca,.skala-topo>img,.porta .marca){content:url(/logo-claro.svg)}
 .alto{padding:0 4px 20px 10px}.alto button,.barra .fim button{color:var(--fraca)}.alto button:hover,.barra .fim button:hover{background:var(--marca-claro);color:var(--tinta)}.barra :focus-visible{outline-color:var(--sinal)}
 .barra .m-item,.barra .m-sub a{color:var(--fraca);font-weight:500;border:0;box-shadow:none}.barra .m-item{min-height:42px;border-radius:var(--r)}.barra .m-item .m-ic{color:inherit!important;width:21px;height:21px}
@@ -70,7 +72,7 @@ td{vertical-align:middle}td:has(.b+.b){white-space:nowrap}.pag>.topo:first-child
 .barra .m-sub a.on em{color:inherit;border-color:#ffffff66}@media(min-width:761px) and (max-height:960px){.barra .m-item{min-height:38px;padding-block:7px}.barra .m-sub a{padding-block:7px}.alto{padding-bottom:14px}#nivel{padding-block:11px}}
 @media(min-width:761px){.papo header{flex-wrap:nowrap}.papo header>div{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.papo header>.b{flex:none}}
 @media(max-width:760px){.topo:has(.b~.b)>h1{flex:1 1 100%}.cofre .graf text{font-size:19px}.cofre .graf .ch{display:none}.cofre .graf .ct{fill:#fff}.cofre .graf{overflow:visible}}
-@media(min-width:761px) and (max-width:1320px){.pn-topo .campo-r{flex:0 1 148px}}
+@media(min-width:761px) and (max-width:1320px) and (pointer:coarse){.pn-topo .campo-r{flex:0 1 148px}}
 :root[data-tema=escuro] .msg.saida{background:linear-gradient(160deg,#1f3a8f,#16296b)}.campo-r>span{background:linear-gradient(transparent 46%,var(--folha) 46% 62%,transparent 62%)}
 .bar>i,.nv-barra i,.horas .top i,.pn-formas i:first-child{background:linear-gradient(90deg,#1443d8,#4b80ff)!important}
 .prod-sit.on{background:var(--marca-claro);color:var(--cor)}.moeda{background:#0b0e14d9}
