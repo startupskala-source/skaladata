@@ -198,7 +198,7 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
   };
   const novoUsuario = (d, papel) => {
     const email = String(d.email ?? '').trim().toLowerCase(), nome = String(d.nome ?? '').trim();
-    exigir(nome && /^\S+@\S+\.\S+$/.test(email), 'Informe nome e e-mail válidos');
+    exigir(nome && /^[^\s@]+@[^\s@]{2,}$/.test(email), 'Informe o nome e um usuário com @, como nome@empresa');
     exigir(String(d.senha ?? '').length >= 8, 'A senha precisa de pelo menos 8 caracteres');
     exigir(!um('SELECT 1 FROM usuarios WHERE email=?', email), 'Esse e-mail já está cadastrado');
     return Number(rodar('INSERT INTO usuarios(nome,email,senha,papel,criado) VALUES(?,?,?,?,?)', nome, email, cifrar(d.senha), papel, agora()).lastInsertRowid);
@@ -245,7 +245,7 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
       if (!u || !confere(String(corpo.senha ?? ''), u.senha)) {
         if (tentativas.size > 5000) tentativas.clear();
         tentativas.set(chave, { n: t && agora() - t.em < 15 * 60e3 ? t.n + 1 : 1, em: agora() });
-        throw new Falha(401, 'E-mail ou senha incorretos');
+        throw new Falha(401, 'Usuário ou senha incorretos');
       }
       tentativas.delete(chave); abrirSessao(res, req, u.id); return { ok: true };
     }
@@ -479,6 +479,16 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
         const n = Number(corpo[k] || 0); exigir(Number.isFinite(n) && n >= 0, 'Câmbio inválido');
         rodar('INSERT INTO config VALUES(?,?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor', k, String(n));
       }
+      return { ok: true };
+    }
+    if (recurso === 'acesso' && m === 'PUT') { // a própria pessoa troca o usuário e a senha dela; sempre pede a senha atual
+      const chave = `acesso-${eu.id}`, t = tentativas.get(chave); exigir(!t || t.n < 5 || agora() - t.em > 15 * 60e3, 'Muitas tentativas. Espere 15 minutos', 429);
+      if (!confere(String(corpo.atual ?? ''), um('SELECT senha FROM usuarios WHERE id=?', eu.id).senha)) { tentativas.set(chave, { n: t && agora() - t.em < 15 * 60e3 ? t.n + 1 : 1, em: agora() }); throw new Falha(400, 'A senha atual não confere'); }
+      const email = String(corpo.email ?? '').trim().toLowerCase(), nova = String(corpo.senha ?? ''); exigir(/^[^\s@]+@[^\s@]{2,}$/.test(email), 'O usuário precisa ter @, como admin@skala');
+      exigir(!um('SELECT 1 FROM usuarios WHERE email=? AND id<>?', email, eu.id), 'Esse usuário já existe'); exigir(!nova || nova.length >= 10, 'A senha nova precisa de pelo menos 10 caracteres');
+      const simples = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, ''); exigir(!nova || simples(nova) !== simples(email), 'A senha não pode ser igual ao usuário'); exigir(nova === String(corpo.repete ?? ''), 'As duas senhas novas não são iguais');
+      tentativas.delete(chave); rodar('UPDATE usuarios SET email=? WHERE id=?', email, eu.id);
+      if (nova) { rodar('UPDATE usuarios SET senha=? WHERE id=?', cifrar(nova), eu.id); rodar('DELETE FROM sessoes WHERE usuario_id=?', eu.id); abrirSessao(res, req, eu.id); } // senha nova derruba os outros aparelhos
       return { ok: true };
     }
     if (recurso === 'usuarios') {
