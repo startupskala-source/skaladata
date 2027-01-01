@@ -116,7 +116,7 @@ function validar(tabela, d) {
   return d;
 }
 
-export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banco === ':memory:' ? join(tmpdir(), `skala-${randomUUID()}`) : dirname(banco), carregarLib, cambioSozinho = false, chaves = () => ({ id: '', segredo: '' }), chavePix = () => '', certificado = () => null, comCertificado, correio = () => ({}), mandarEmail } = {}) {
+export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banco === ':memory:' ? join(tmpdir(), `skala-${randomUUID()}`) : dirname(banco), carregarLib, cambioSozinho = false, maxConexoes = 0, chaves = () => ({ id: '', segredo: '' }), chavePix = () => '', certificado = () => null, comCertificado, correio = () => ({}), mandarEmail } = {}) {
   const db = abrirBanco(banco);
   const ouvintes = new Set();
   const avisar = (tipo, id) => {
@@ -470,7 +470,7 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
     }
     if (recurso === 'config') {
       if (m === 'PUT') setImmediate(refazerGasto); // câmbio novo refaz o gasto
-      if (m === 'GET') return Object.fromEntries(todos('SELECT * FROM config').filter((c) => eu.papel === 'admin' || !c.chave.startsWith('aviso_')).map((c) => [c.chave, c.valor]));
+      if (m === 'GET') return { ...Object.fromEntries(todos('SELECT * FROM config').filter((c) => eu.papel === 'admin' || !c.chave.startsWith('aviso_')).map((c) => [c.chave, c.valor])), max_conexoes: maxConexoes };
       soAdmin();
       if ('cambio_auto' in corpo) rodar("INSERT INTO config VALUES('cambio_auto',?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor", corpo.cambio_auto ? '1' : '0');
       if ('cambio_desconto' in corpo) { const n = Number(corpo.cambio_desconto || 0); exigir(Number.isFinite(n) && n >= 0 && n <= 90, 'A perda no saque vai de 0 a 90%'); rodar("INSERT INTO config VALUES('cambio_desconto',?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor", String(n)); }
@@ -528,6 +528,7 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
       if (recurso === 'conexoes') {
         for (const c of ['token', 'app_secret']) if (!d[c]) delete d[c]; // em branco mantém o que já está salvo
         if (!id) d.verify_token = randomBytes(18).toString('base64url');
+        if (!id && corpo.tipo !== 'simulador' && maxConexoes) exigir(um("SELECT COUNT(*) n FROM conexoes WHERE tipo<>'simulador'").n < maxConexoes, `O seu plano vai até ${maxConexoes} conexões. Para ligar mais um número, fale com o comercial`);
       }
       if (corpo.segredo && ['ganchos', 'saidas'].includes(recurso) && !id) d.segredo = corpo.segredo;
       d = validar(recurso, d);
@@ -701,7 +702,7 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { servidor } = criarApp({ banco: process.env.SKALA_DB || join(AQUI, 'data', 'skaladata.db'), cambioSozinho: true, chaves: () => lerEnv(process.env.SKALA_ENV || join(AQUI, '.env')), chavePix: () => lerChavePix(process.env.SKALA_ENV || join(AQUI, '.env')), certificado: () => lerCertificado(join(AQUI, 'data')), correio: () => lerCorreio(process.env.SKALA_ENV || join(AQUI, '.env')) });
+  const { servidor } = criarApp({ banco: process.env.SKALA_DB || join(AQUI, 'data', 'skaladata.db'), cambioSozinho: true, maxConexoes: Math.max(0, parseInt(process.env.SKALA_CONEXOES, 10) || 0), /* plano: 2 Basic, 5 Pro, 10 Enterprise; vazio = sem limite */ chaves: () => lerEnv(process.env.SKALA_ENV || join(AQUI, '.env')), chavePix: () => lerChavePix(process.env.SKALA_ENV || join(AQUI, '.env')), certificado: () => lerCertificado(join(AQUI, 'data')), correio: () => lerCorreio(process.env.SKALA_ENV || join(AQUI, '.env')) });
   const porta = Number(process.env.PORT) || 4390;
   servidor.listen(porta, process.env.HOST || '127.0.0.1', () => console.log(`ScalaBot em http://localhost:${porta}`));
 }

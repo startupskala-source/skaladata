@@ -8,7 +8,7 @@ const forte = (t) => t.replace(/\*([^*]+)\*/g, '<b>$1</b>');
 function pais(p) {
   raiz.dataset.pais = p; todos('[data-p]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.p === p));
   $('#papo').innerHTML = CONVERSA[p].map(([de, t]) => `<p class="msg ${de}">${t.startsWith('pix:') ? `<span class="pix" style="margin:0">${t.slice(4)}</span>` : t.startsWith('arq:') ? `<span class="arq" style="margin:0">${t.slice(4)}</span>` : forte(t)}</p>`).join('');
-  conta(); const preco = V.preco?.[p]; $('#preco').hidden = !preco; $('#preco').textContent = preco ?? '';
+  conta(); planos();
 }
 // ancoragem: a pessoa compara o preço com o que ela mesma deixa de receber
 const DEGRAU = { br: [10, 15, 19.9, 24.9, 29.9, 37, 47, 57, 67, 77, 97, 127, 147, 197, 247, 297, 397, 497, 697, 997, 1997], ao: [1000, 1500, 2000, 3000, 4000, 5000, 7500, 10000, 12500, 15000, 20000, 25000, 30000, 40000, 50000, 65000, 80000, 100000, 150000, 200000, 400000] };
@@ -18,9 +18,21 @@ function conta() {
   todos('.ajustes input').forEach((r) => r.style.setProperty('--v', `${(r.value - r.min) / (r.max - r.min) * 100}%`)); $('#r-preco').setAttribute('aria-valuetext', $('#o-preco').textContent);
 }
 todos('.ajustes input').forEach((r) => { r.oninput = conta; });
+// planos: a pessoa diz quantos chips tem e a página acende o plano certo. Até 10 é direto; acima, fala com o comercial.
+const TOPO = Math.max(...V.planos.map((x) => x.chips)), numero = (n) => (/^\d{10,15}$/.test(n ?? '') ? n : ''), zap = (n, t) => `https://wa.me/${n}?text=${encodeURIComponent(t)}`;
+function planos() {
+  const p = raiz.dataset.pais, r = $('#r-chips'), n = +r.value, serve = V.planos.find((x) => x.chips >= n), vende = numero(V.whatsapp), chefe = numero(V.comercial) || vende;
+  const din = (v) => (p === 'ao' ? `Kz ${Math.round(v).toLocaleString('pt-BR')}` : `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`), botao = (alvo, t) => (alvo ? `<a class="b" href="${alvo}">${t}</a>` : `<span class="b parado">${t}</span>`);
+  const cartao = (nome, sel, chips, preco, por, b) => `<article class="ct plano${sel ? ' sel' : ''}"><h3>${nome}</h3><p class="qt">${chips}</p><p class="vl">${preco}</p><p class="por">${por}</p>${b}</article>`;
+  $('#lista').innerHTML = V.planos.map((x) => cartao(x.nome, x === serve, `<b>${x.chips}</b> conexões`, `<strong>${din(x[p])}</strong> por mês`, `${din(x[p] / x.chips)} por conexão`, botao(vende && zap(vende, `Oi! Quero o ScalaBot ${x.nome}, com ${x.chips} conexões`), `Quero o ${x.nome}`))).join('')
+    + cartao('Black', !serve, `<b>+${TOPO}</b> conexões`, '<strong>Sob medida</strong>', 'Preço para a sua operação', botao(chefe && zap(chefe, `Oi! Preciso de mais de ${TOPO} conexões no ScalaBot. Quero falar com o comercial`), 'Falar com o comercial'));
+  $('#o-chips').textContent = n > TOPO ? `Mais de ${TOPO} chips` : n === 1 ? '1 chip' : `${n} chips`; r.style.setProperty('--v', `${(n - r.min) / (r.max - r.min) * 100}%`); r.setAttribute('aria-valuetext', $('#o-chips').textContent);
+  $('#indica').innerHTML = serve ? `O seu plano é o <b>${serve.nome}</b>: ${din(serve[p])} por mês${serve.chips > n ? `, e ainda sobra${serve.chips - n > 1 ? 'm' : ''} ${serve.chips - n} para crescer` : ''}.` : 'O seu plano é o <b>Black</b>: converse com o comercial.';
+  $('#menos').disabled = n <= +r.min; $('#mais').disabled = n >= +r.max; $('#breve').hidden = !!vende;
+}
+$('#r-chips').max = TOPO + 1; $('#r-chips').oninput = planos; for (const [b, d] of [['#menos', -1], ['#mais', 1]]) $(b).onclick = () => { $('#r-chips').value = +$('#r-chips').value + d; planos(); };
 todos('[data-p]').forEach((b) => { b.onclick = () => pais(b.dataset.p); });
 pais(/Luanda/.test(Intl.DateTimeFormat().resolvedOptions().timeZone ?? '') ? 'ao' : 'br');
-if (/^\d{10,15}$/.test(V.whatsapp ?? '')) { $('#breve').hidden = true; todos('[data-comprar]').forEach((a) => { a.hidden = false; a.href = `https://wa.me/${V.whatsapp}?text=${encodeURIComponent(V.mensagem ?? '')}`; }); }
 
 // vsl: cenas em HTML com um relógio só. Com V.video preenchido, entra o vídeo gravado no lugar.
 const vsl = $('#vsl'), cenas = todos('.cena'), BASE = [6.5, 5.5, 4, 9.5, 10, 7, 5.5], TEMPO = [4.2, 3.6, 2.8, 5.6, 6.2, 4.4, 4], IC = { toca: 'M8 5.200v13.600a1 1 0 0 0 1.500.9l11-6.800a1 1 0 0 0 0-1.800l-11-6.800A1 1 0 0 0 8 5.200z', pausa: 'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z', mudo: 'M4 9v6h4l5 4V5L8 9zM16 9.500l5 5-1.200 1.200-5-5zM21 9.500l-5 5 1.200 1.200 5-5z', som: 'M4 9v6h4l5 4V5L8 9zM15.500 8.500a5 5 0 0 1 0 7l-1.200-1.200a3.300 3.300 0 0 0 0-4.600zM18 6a8.500 8.500 0 0 1 0 12l-1.200-1.200a6.800 6.800 0 0 0 0-9.600z', volta: 'M12 5V1.500L7 6l5 4.500V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z', cheia: 'M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z' };
@@ -64,6 +76,6 @@ if (V.video) { $('.capa-t').textContent = 'Assistir ao vídeo'; $('.chama p').hi
 // motions da página: entram uma vez, rápidos, quando aparecem. Sem JavaScript ou com “reduzir movimento”, tudo já está à vista.
 if (!matchMedia('(prefers-reduced-motion:reduce)').matches && 'IntersectionObserver' in window) {
   const olho = new IntersectionObserver((l) => l.filter((e) => e.isIntersecting).forEach((e, n) => { olho.unobserve(e.target); e.target.style.setProperty('--w', `${Math.min(n, 5) * 55}ms`); e.target.classList.add('visto'); }), { rootMargin: '0px 0px -7% 0px', threshold: .06 });
-  todos('.sec>h2,.abre,.bento>*,.versus>*,.versus li,.dois,.passos>li,.conta,.oferta,.leva li,.perguntas details').forEach((e) => { e.classList.add('surge'); olho.observe(e); });
+  todos('.sec>h2,.abre,.bento>*,.versus>*,.versus li,.dois,.passos>li,.conta,.chips,.planos,.oferta,.leva li,.perguntas details').forEach((e) => { e.classList.add('surge'); olho.observe(e); });
   if (matchMedia('(hover:hover)').matches) todos('.ct').forEach((c) => { c.onpointermove = (ev) => { const r = c.getBoundingClientRect(); c.style.setProperty('--x', `${ev.clientX - r.left}px`); c.style.setProperty('--y', `${ev.clientY - r.top}px`); }; });
 }

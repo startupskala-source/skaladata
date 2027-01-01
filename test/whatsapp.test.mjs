@@ -197,3 +197,15 @@ test('Pix com botão de copiar: cartão no celular, botão no computador, códig
     await s.api('POST', `conversas/${v}/cobrar`, { produto_id: 1, texto: 'De novo: {link}' }); const [c, d] = s.enviados.slice(-2).map((x) => x.corpo); assert.match(c.text, /^De novo: 📦/); assert.deepEqual(d, { text: codigo });
   } finally { s.fechar(); }
 });
+
+test('plano: para no limite de conexões, e o simulador não conta', async () => {
+  const s = await subir({ maxConexoes: 2 }); // subir já cria a primeira
+  try {
+    const nova = (tipo, nome = 'Outro') => s.api('POST', 'conexoes', { nome, tipo });
+    assert.ok((await nova('cloud')).d.id); const r = await nova('qr'); assert.equal(r.d.id, undefined); assert.match(JSON.stringify(r), /até 2 conexões.*comercial/);
+    assert.ok((await nova('simulador')).d.id); assert.equal((await s.api('GET', 'config')).d.max_conexoes, 2);
+    assert.ok((await s.api('PUT', `conexoes/${s.id}`, { nome: 'Chip novo' })).d.id, 'editar continua valendo no limite');
+    await s.api('DELETE', `conexoes/${s.id}`); assert.ok((await nova('qr')).d.id, 'apagou uma, abriu vaga');
+  } finally { s.fechar(); }
+  const livre = await subir(); try { for (let i = 0; i < 12; i++) assert.ok((await livre.api('POST', 'conexoes', { nome: `C${i}`, tipo: 'qr' })).d.id); } finally { livre.fechar(); }
+});
