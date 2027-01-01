@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarApp } from '../server.mjs';
-import { instalar } from '../base-x1.mjs';
+import { entregas, fluxos, instalar } from '../base-x1.mjs';
 import { objecoes, funilSolyn } from '../funil-solyn.mjs';
 import { ligarAudios, roteiros } from '../audios-solyn.mjs';
 
@@ -22,6 +22,7 @@ const texto = Object.fromEntries(objecoes.map(([id, , , r]) => [id, r]));
 test('toda ligação do funil existe e nenhuma resposta promete demais', () => {
   const p = funilSolyn({ produto_id: 1, etapa: () => 1, video: 'x' }), ids = new Set(p.map((x) => x.id)); assert.equal(ids.size, p.length); assert.ok(p.length <= 150);
   for (const x of p) for (const k of ['entao', 'senao', 'semresposta']) if (x[k]) assert.ok(ids.has(x[k]), `${x.id}.${k}`);
+  for (const [palavras, passo] of p.find((x) => x.id === 'pagar').desvios) assert.ok(palavras && ids.has(passo), passo);
   for (const x of p) assert.doesNotMatch(x.texto ?? '', /todas as músicas|qualquer música|100%|garantido|melhor que|nunca (vai )?par/i);
 });
 
@@ -38,9 +39,9 @@ com('objeção, outra objeção e compra: volta para a venda e gera a cobrança'
 
 com('não vende para iPhone, confere música com uma pessoa, respeita o "não" e o "depois"', async (s) => {
   assert.match((await s.conversar('to com um chaomi')).fim, /quando você mais ouve/); assert.match((await s.conversar('é iphone 13')).fim, /só em Android/); assert.match((await s.conversar('não', 'um iphone')).fim, /só em Android/);
-  const m = await s.conversar('sim', '4', 'tem sertanejo?', 'Evidências'); assert.match(m.fim, /conferir no app/); assert.equal(m.situacao, 'humano');
+  const m = await s.conversar('sim', '4', 'tem sertanejo?', 'Evidências'); assert.match(m.fim, /suporte\*, que confere essa música/); assert.equal(m.situacao, 'humano');
   assert.equal((await s.conversar('sim', '1', 'não quero', '2')).fim, texto.seguro); assert.equal((await s.conversar('sim', '1', 'não', 'o valor')).fim, texto.caro); assert.match((await s.conversar('sim', '1', 'não', 'não é pra mim')).fim, /Obrigado pela sinceridade/);
-  assert.match((await s.conversar('sim', '1', 'só quando eu receber')).fim, /sem pressa/); const h = await s.conversar('sim', '1', 'meu cachorro comeu o carregador'); assert.match(h.fim, /uma pessoa te responda/); assert.equal(h.situacao, 'humano');
+  assert.match((await s.conversar('sim', '1', 'só quando eu receber')).fim, /sem pressa/); const h = await s.conversar('sim', '1', 'meu cachorro comeu o carregador'); assert.match(h.fim, /suporte\* te responda/); assert.equal(h.situacao, 'humano');
   assert.equal((await s.api('GET', 'vendas')).length, 0);
 });
 
@@ -55,6 +56,11 @@ com('áudio da Biblioteca entra no lugar do texto; o que falta continua escrito;
   p[1].texto = 'x'; s.db.prepare("UPDATE fluxos SET passos=? WHERE nome='Funil do Solyn'").run(JSON.stringify(p)); assert.throws(() => ligarAudios(s.db), /editado à mão/);
 });
 
+test('toda passagem para uma pessoa avisa que é o suporte', () => {
+  const ids = { solyn: 1, colmeia: 2, arqSolyn: 'a', arqColmeia: 'b', etapa: () => 1, tagDepoimento: 1 };
+  for (const f of [...fluxos(ids), ...entregas(ids)]) f.passos.forEach((p, i) => { if (p.tipo !== 'humano' || f.passos[i - 1].id === 'valeu') return; assert.match(f.passos[i - 1].texto ?? '', /\*suporte\*/, `${f.nome} ${p.id}`); });
+});
+
 test('depois da compra: 3 dias, pede opinião e só marca quem autorizou', async () => {
   const s = await subir(); try {
     s.db.exec("INSERT INTO arquivos(id,nome,mime,tamanho,criado) VALUES('3ec279f9-2361-4140-b78a-fc5898a5acda','Solyn.apk','application/octet-stream',1,1);INSERT INTO entregaveis(titulo,slug,conteudo,publicado,arquivo_id) VALUES('S','s','x',1,'3ec279f9-2361-4140-b78a-fc5898a5acda');UPDATE produtos SET entregavel_id=1"); instalar(s.db);
@@ -64,6 +70,6 @@ test('depois da compra: 3 dias, pede opinião e só marca quem autorizou', async
     const a = await falar('consegui', 'to amando, uso todo dia', '1'); assert.match(a.fim, /Valeu demais/); assert.equal(a.tags, 1); assert.equal(a.situacao, 'humano');
     const b = await falar('sim', 'gostei', 'prefiro que não'); assert.match(b.fim, /só entre a gente/); assert.equal(b.tags, 0);
     const c = await falar('sim', 'parou de tocar'); assert.match(c.fim, /Quero resolver isso/); assert.equal(c.tags, 0); assert.ok(!c.out.some((x) => /mostrar a sua opinião/.test(x)));
-    assert.equal((await falar('não consegui')).situacao, 'humano');
+    const d = await falar('não consegui'); assert.equal(d.situacao, 'humano'); assert.match(d.fim, /passar para o nosso \*suporte/); assert.match(c.fim, /\*suporte/);
   } finally { s.fechar(); }
 });

@@ -170,6 +170,17 @@ test('foto: busca uma vez, guarda, aceita quem não tem e recusa endereço estra
   } finally { s.fechar(); }
 });
 
+test('fluxo do quadro pelo QR: figurinha vai como figurinha e a chave Pix leva o botão de copiar', async () => {
+  const s = await subir();
+  try {
+    s.abrir(); const f = await fetch(`${s.base}/api/arquivos`, { method: 'POST', headers: { 'content-type': 'image/webp', 'x-nome': 'oi.webp', 'x-skala': '1', cookie: s.cookie() }, body: Buffer.from('RIFF0000WEBP') }), { id } = await f.json();
+    const passos = [{ id: 'f', tipo: 'figurinha', arquivo_id: id, prox: 'k' }, { id: 'x', tipo: 'fim', prox: '' }, { id: 'k', tipo: 'chave', texto: 'Segue', chave: 'pix@loja.test', prox: 'x' }];
+    assert.equal((await s.api('POST', 'fluxos', { nome: 'Q', gatilho: 'palavra', palavras: 'quero', ativo: true, passos })).codigo, 200);
+    await s.chega({ texto: 'quero' }); const c = s.enviados.map((x) => x.corpo); assert.equal(c.length, 3); assert.ok(Buffer.isBuffer(c[0].sticker)); assert.equal(c[0].mimetype, 'image/webp'); assert.equal(c[0].caption, undefined);
+    assert.deepEqual(c[1].interactive, { body: 'Segue', nativeFlow: { buttons: [{ type: 'cta_copy', text: 'Copiar chave Pix', code: 'pix@loja.test' }] } }); assert.deepEqual(c[2], { text: 'pix@loja.test' });
+  } finally { s.fechar(); }
+});
+
 test('Pix com botão de copiar: cartão no celular, botão no computador, código em texto depois e plano B', async () => {
   const codigo = '00020126580014br.gov.bcb.pix0136b76aa9c2-2ec4-4110-954e-ebfe34f05b61520400005303986540519.905802BR5912TESTE6009Sao Paulo62240520mpqrinter6304C3C0'; let n = 0, pedido = null;
   const s = await subir({ chavePix: () => 'APP_USR-x', buscar: async (u, o = {}) => { const b = o.body && JSON.parse(o.body); if (b?.external_reference) pedido = b; return { ok: true, status: 200, headers: new Headers(), json: async () => ({ id: `ORD0000000${++n}`, status: 'action_required', external_reference: pedido?.external_reference, total_amount: pedido?.total_amount, transactions: { payments: [{ payment_method: { qr_code: codigo } }] } }) }; } });

@@ -4,7 +4,7 @@ const diz = (id, texto) => ({ id, tipo: 'mensagem', texto, antes: 3 }), pergunta
 const se = (id, palavras, entao, senao) => ({ id, tipo: 'condicao', palavras, entao, senao }), pessoa = (id) => ({ id, tipo: 'humano' }), vai = (id, para) => se(id, '', para, para);
 
 const IPHONE = 'iphone,ifone,aifone,iphon,ios,apple,ipad', ANDROID = 'sim,android,samsung,galaxy,samsumg,sansung,motorola,moto,xiaomi,xiaome,xaomi,chaomi,xiumi,redmi,poco,realme,infinix,tecno,oppo,honor,huawei,nokia,positivo,multilaser,lg,asus,isso,uso,tenho,claro,e sim,s';
-const PIX = 'Quer que eu gere o seu Pix?';
+const PIX = 'Quer que eu gere o seu Pix?', PESSOA = 'atendente,humano,falar com alguem,pessoa de verdade,robo', DEPOIS = 'depois,pensar,vou ver,mais tarde,amanha,agora nao,sem dinheiro,sem grana,quando eu receber,quando receber,dia 5,dia 10,semana que vem,mes que vem,outro dia';
 
 // [id, palavras, o que o Cauê pensa, resposta]. A ordem importa: a primeira que bater responde.
 export const objecoes = [
@@ -51,27 +51,28 @@ export function funilSolyn({ produto_id, etapa, video, audios = {} }) {
     pergunta('oferta', '🎧 *Solyn por R$ 19,90*\n\n✅ Você paga *uma vez só*, sem mensalidade\n📲 Recebe o app e o passo a passo *aqui na conversa*\n🛡️ Tem *7 dias* para testar e pedir o dinheiro de volta\n\nQuer que eu gere o seu Pix?', 1440, 'retoma'),
 
     // Toda resposta passa por aqui: objeção primeiro, depois "não", depois a compra. O que ninguém entendeu vai para uma pessoa.
-    se('rota', 'atendente,humano,falar com alguem,pessoa de verdade,robo', 'chama'), se('r1', IPHONE, 'naoserve'),
+    se('rota', PESSOA, 'chama'), se('r1', IPHONE, 'naoserve'),
     ...objecoes.map(([id, palavras]) => se(`r_${id}`, palavras, id)),
-    se('r2', MUSICA, 'musica'), se('r3', 'depois,pensar,vou ver,mais tarde,amanha,agora nao,sem dinheiro,sem grana,quando eu receber,quando receber,dia 5,dia 10,semana que vem,mes que vem,outro dia', 'depois'),
+    se('r2', MUSICA, 'musica'), se('r3', DEPOIS, 'depois'),
     se('r4', 'pode mandar,pode gerar,manda o pix,gera o pix,manda ai', 'pagar'), se('r5', 'nao,n,nem,deixa', 'motivo'), se('r6', COMPRA, 'pagar', 'chama'),
 
     ...objecoes.flatMap(([id, , , texto]) => [...(som(id) ? [...som(id), pergunta(`${id}_p`, 'Se isso te deixou mais tranquilo, quer que eu gere o seu Pix?', 1440, 'retoma')] : [pergunta(id, texto, 1440, 'retoma')]), vai(`v_${id}`, 'rota')]),
-    pergunta('musica', 'Você *busca pelo nome* e toca 🎵\n\nSó não vou te prometer *todas*: elas vêm do YouTube, e algumas podem não estar disponíveis no Brasil.\n\nMe fala *uma música que não pode faltar* que eu confiro para você antes de pagar?', 1440, 'retoma'), diz('musica2', 'Boa escolha! Vou conferir no app e já te respondo 🔎'), pessoa('p1'),
+    pergunta('musica', 'Você *busca pelo nome* e toca 🎵\n\nSó não vou te prometer *todas*: elas vêm do YouTube, e algumas podem não estar disponíveis no Brasil.\n\nMe fala *uma música que não pode faltar* que eu confiro para você antes de pagar?', 1440, 'retoma'), diz('musica2', 'Boa escolha! 🎵 Vou te passar para o nosso *suporte*, que confere essa música no app e te responde aqui mesmo 🔎'), pessoa('p1'),
     pergunta('motivo', 'Sem problema, *{nome}*! Me ajuda só com uma coisa: o que te segurou?\n\n1️⃣ O valor\n2️⃣ Medo de ser golpe\n3️⃣ Já uso outro app\n4️⃣ Não é para mim', 1440, 'fim'),
     se('n1', '1,valor,o valor,preco,dinheiro', 'caro'), se('n2', '2', 'seguro'), se('n3', '3', 'gratis'), se('n4', '4,nao,nenhum,nada,nao e para mim,nao quero', 'tchau', 'rota'),
     diz('depois', 'Claro, sem pressa! 🧡 Quando quiser, é só me chamar aqui que a gente continua.'), { id: 'f1', tipo: 'fim' },
     diz('tchau', 'Tudo certo, *{nome}*! Obrigado pela sinceridade 🙏 Se um dia mudar de ideia, é só me chamar.'), { id: 'f2', tipo: 'fim' },
     pergunta('retoma', 'Oi, *{nome}*! 👋 Ficou alguma dúvida sobre o *Solyn*?\n\nPode perguntar sem medo, até as perguntas difíceis 😄', 1440, 'fim'), vai('v5', 'rota'),
 
-    { id: 'pagar', tipo: 'cobrar', produto_id, texto: 'Prontinho, *{nome}*! 🧡\nO seu Solyn já está separado. Lembrando: ele é só para *Android*, da versão 8 em diante.\n\n{link}' },
+    // Se na hora do e-mail a pessoa fizer uma pergunta, ela é respondida e volta para o Pix.
+    { id: 'pagar', tipo: 'cobrar', produto_id, desvios: [[DEPOIS + ',nao tenho dinheiro,nao tenho grana', 'depois'], [PESSOA + ',nao tenho,sem email,sem e mail,nao uso email', 'chama'], ...objecoes.map(([id, palavras]) => [palavras, id]), ['nao,n,nem,deixa', 'motivo']], texto: 'Prontinho, *{nome}*! 🧡\nO seu Solyn já está separado. Lembrando: ele é só para *Android*, da versão 8 em diante.\n\n{link}' },
     ...et('e3', 'Aguardando pagamento'),
     pergunta('pagou', 'Qualquer dúvida na hora de pagar, é só me chamar aqui 💬', 60, 'lembra'), se('g1', 'ok,ta,ta bom,beleza,blz,certo,obrigado,obrigada,valeu,vou pagar,ja vou,sim,show', 'combinado', 'confere'),
-    pergunta('combinado', 'Combinado! 🧡 Assim que o pagamento cair, eu te aviso aqui.', 60, 'lembra'), diz('confere', 'Recebi! Já vou conferir e te respondo 🔎'), pessoa('p2'),
-    pergunta('lembra', 'Oi, *{nome}*! 👋 Conseguiu pagar?\n\nSe travou em alguma parte, me fala que eu te ajudo.', 1200, 'ultima'), diz('confere2', 'Certo! Vou conferir e já te respondo.'), pessoa('p3'),
+    pergunta('combinado', 'Combinado! 🧡 Assim que o pagamento cair, eu te aviso aqui.', 60, 'lembra'), diz('confere', 'Recebi! 🔎 Vou te passar para o nosso *suporte* conferir. É só aguardar aqui mesmo, que já te respondem.'), pessoa('p2'),
+    pergunta('lembra', 'Oi, *{nome}*! 👋 Conseguiu pagar?\n\nSe travou em alguma parte, me fala que eu te ajudo.', 1200, 'ultima'), diz('confere2', 'Certo! 🙋 Vou te passar para o nosso *suporte* conferir. É só aguardar aqui mesmo, que já te respondem.'), pessoa('p3'),
     diz('ultima', 'Oi, *{nome}*! O seu Pix vale por *24 horas* ⏰ Se passar, é só me chamar que eu gero outro.\n\n🛡️ Você tem *7 dias* para testar e pode pedir o dinheiro de volta.\n\nNão vou mais te lembrar, mas pode me chamar quando quiser 🧡'), { id: 'f3', tipo: 'fim' },
     diz('naoserve', 'Que pena, *{nome}*! O Solyn funciona *só em Android*, e eu não quero te vender algo que não vai abrir no seu celular.\n\nSe um dia trocar de aparelho, me chama aqui 🧡'), { id: 'f4', tipo: 'fim' },
-    diz('chama', 'Boa! Essa eu prefiro que uma pessoa te responda direitinho. Já te chamo aqui 🙋'), pessoa('p4'),
+    diz('chama', 'Boa! Essa eu prefiro que o nosso *suporte* te responda direitinho 🙋\n\nJá estou te passando para lá. É só aguardar aqui mesmo 🧡'), pessoa('p4'),
     { id: 'fim', tipo: 'fim' },
   ];
   return passos;

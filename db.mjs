@@ -64,6 +64,8 @@ export function abrirBanco(arquivo) {
   coluna('fluxos', 'mudado', 'INTEGER');
   coluna('execucoes', 'vence_em', 'INTEGER'); // prazo da pergunta e para onde ir se ninguém responder
   coluna('execucoes', 'vence_passo', 'TEXT');
+  coluna('execucoes', 'cutuca_em', 'INTEGER'); // veio figurinha ou algo que não responde: quando lembrar a pessoa, e quantas vezes já lembrou
+  coluna('execucoes', 'cutucoes', 'INTEGER NOT NULL DEFAULT 0');
   coluna('execucoes', 'sinal', 'TEXT'); // já mostrou "digitando" ou "gravando" para este passo
   coluna('fluxos', 'funil', 'INTEGER NOT NULL DEFAULT 0'); // 1 = sequência da Biblioteca
   coluna('fluxos', 'regra', "TEXT NOT NULL DEFAULT 'contem'");
@@ -100,6 +102,11 @@ export function abrirBanco(arquivo) {
   CREATE TABLE IF NOT EXISTS vsl_videos(id INTEGER PRIMARY KEY, nome TEXT NOT NULL, codigo TEXT NOT NULL UNIQUE, duracao INTEGER NOT NULL, site TEXT NOT NULL DEFAULT '');
   CREATE TABLE IF NOT EXISTS vsl_vistas(id INTEGER PRIMARY KEY, video_id INTEGER NOT NULL REFERENCES vsl_videos(id) ON DELETE CASCADE, sessao TEXT NOT NULL UNIQUE, pessoa TEXT NOT NULL, viu TEXT NOT NULL, ouviu TEXT NOT NULL, som_em INTEGER, clique_em INTEGER, fim INTEGER NOT NULL DEFAULT 0, campanha TEXT NOT NULL DEFAULT '', anuncio TEXT NOT NULL DEFAULT '', origem TEXT NOT NULL DEFAULT '', aparelho TEXT NOT NULL DEFAULT '', venda_id INTEGER REFERENCES vendas(id) ON DELETE SET NULL, criado INTEGER NOT NULL, visto_em INTEGER NOT NULL);
   CREATE INDEX IF NOT EXISTS ix_vistas ON vsl_vistas(video_id,criado)`);
+  // Contingência: número reserva de cada WhatsApp, histórico de quedas e contas de reserva
+  coluna('conexoes', 'numero', 'TEXT');
+  coluna('conexoes', 'reserva_id', 'INTEGER REFERENCES conexoes(id) ON DELETE SET NULL');
+  db.exec(`CREATE TABLE IF NOT EXISTS quedas(id INTEGER PRIMARY KEY, conexao_id INTEGER REFERENCES conexoes(id) ON DELETE CASCADE, motivo TEXT NOT NULL, inicio INTEGER NOT NULL, fim INTEGER);
+  CREATE TABLE IF NOT EXISTS reservas(id INTEGER PRIMARY KEY, tipo TEXT NOT NULL, nome TEXT NOT NULL, situacao TEXT NOT NULL DEFAULT 'pronta', obs TEXT NOT NULL DEFAULT '')`);
   coluna('contatos', 'foto', 'TEXT');
   coluna('contatos', 'foto_em', 'INTEGER');
   db.exec('CREATE TABLE IF NOT EXISTS wa_nomes(conexao_id INTEGER NOT NULL REFERENCES conexoes(id) ON DELETE CASCADE, chave TEXT NOT NULL, nome TEXT NOT NULL, agenda INTEGER NOT NULL, PRIMARY KEY(conexao_id,chave)) WITHOUT ROWID; CREATE INDEX IF NOT EXISTS ix_conv_jid ON conversas(jid)');

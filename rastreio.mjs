@@ -9,7 +9,7 @@ export const codificar = (t) => createHash('sha256').update(String(t)).digest('h
 export const lerCodigo = (texto) => String(texto ?? '').toUpperCase().match(/#([A-HJKMNP-Z2-9]{6})(?![A-Z0-9])/)?.[1] ?? null;
 const curto = (v, n) => { const t = String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n); return t && !/\{\{.*\}\}/.test(t) ? t : null; }; // {{...}} é o campo da Meta que não foi preenchido
 
-export function criarRastreio(db, { buscar = fetch, agora = Date.now, avisar = () => {}, versao = 'v26.0' } = {}) {
+export function criarRastreio(db, { buscar = fetch, agora = Date.now, avisar = () => {}, versao = 'v26.0', numeroPara = (n) => n } = {}) {
   const um = (s, ...a) => db.prepare(s).get(...a), todos = (s, ...a) => db.prepare(s).all(...a), rodar = (s, ...a) => db.prepare(s).run(...a);
   const pixel = () => um('SELECT * FROM meta_pixel WHERE id=1');
 
@@ -22,7 +22,7 @@ export function criarRastreio(db, { buscar = fetch, agora = Date.now, avisar = (
   }
   function abrir(slug, q, { ip = null, ua = '' } = {}) {
     const l = um('SELECT * FROM links WHERE slug=? AND ativo=1', slug); if (!l) return null;
-    const destino = (codigo) => `https://wa.me/${l.numero}?text=${encodeURIComponent(l.texto + (codigo ? `\n\nAtendimento #${codigo}` : ''))}`;
+    const destino = (codigo) => `https://wa.me/${numeroPara(l.numero)}?text=${encodeURIComponent(l.texto + (codigo ? `\n\nAtendimento #${codigo}` : ''))}`;
     const sem = String(q.get('sem') ?? ''); // a pessoa escolheu não ser medida: apaga o clique dela
     if (q.has('sem')) { rodar('DELETE FROM cliques WHERE codigo=? AND link_id=? AND contato_id IS NULL', sem, l.id); return { ir: destino(null) }; }
     if (!ua || ROBOS.test(ua) || !podeContar(ip ?? '')) return { destino: destino(null) };

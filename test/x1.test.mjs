@@ -42,7 +42,7 @@ test('x1 não vende para quem não pode usar, e dúvida ou "não" vai para uma p
   try {
     await ligar(s); const a = await s.diz('solyn', '5511900000002'); await s.diz('não, uso iphone', '5511900000002'); assert.match((await s.saiu(a)).at(-1), /só em Android/); assert.equal((await s.api('GET', 'vendas')).length, 0);
     const b = await s.diz('quero o Colmeia', '5511900000003'); await s.diz('sim, windows', '5511900000003'); assert.match((await s.saiu(b)).at(-1), /29,90/); await s.diz('achei caro', '5511900000003'); assert.match((await s.saiu(b)).at(-1), /foi o valor/); await s.diz('o valor', '5511900000003'); assert.equal(await s.situacao(b), 'humano');
-    const c = await s.diz('colmeia', '5511900000004'); await s.diz('é seguro?', '5511900000004'); assert.match((await s.saiu(c)).at(-1), /chamar uma pessoa/); assert.equal(await s.situacao(c), 'humano');
+    const c = await s.diz('colmeia', '5511900000004'); await s.diz('é seguro?', '5511900000004'); assert.match((await s.saiu(c)).at(-1), /\*suporte\* te responda/); assert.equal(await s.situacao(c), 'humano');
     const d = await s.diz('solyn', '5511900000005'); await s.diz('SAIR', '5511900000005'); const n = (await s.saiu(d)).length; await s.passar(3000); assert.equal((await s.saiu(d)).length, n);
   } finally { s.fechar(); }
 });

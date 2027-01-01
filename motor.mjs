@@ -2,6 +2,8 @@ import { acharEmail, comoPagar, pedidoTxt } from './pix.mjs';
 // Motor de mensagens: entrada, envio, fluxos e disparos.
 const JANELA_24H = 24 * 3600 * 1000;
 const MAX_PASSOS = 600;      // trava contra fluxo em loop
+const MANDA = new Set(['mensagem', 'pergunta', 'midia', 'item', 'figurinha', 'chave']); // blocos que enviam algo ao cliente
+const LEMBRAR = 25e3;        // espera um pouco antes de lembrar: a resposta costuma vir logo depois da figurinha
 const PEDIU_SAIDA = /^(sair|parar|pare|stop|cancelar inscri[cç][aã]o|descadastrar)[.!]?$/i;
 
 export const soDigitos = (t) => String(t ?? '').replace(/\D/g, '');
@@ -14,13 +16,37 @@ export function contemPalavra(texto, palavras) {
   return palavras.some((p) => alvo.includes(' ' + p.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' '));
 }
 
-export function montarTexto(modelo, contato, resposta = '', sorteio = Math.random) {
-  const nome = contato.nome || '';
-  const valores = { nome: nome.split(' ')[0], nome_completo: nome, telefone: contato.telefone, resposta };
+export function montarTexto(modelo, contato, resposta = '', sorteio = Math.random, hora = new Date().getHours()) {
+  const nome = contato.nome || '', saudacao = hora >= 5 && hora < 12 ? 'Bom dia' : hora >= 12 && hora < 18 ? 'Boa tarde' : 'Boa noite';
+  const valores = { nome: nome.split(' ')[0], nome_completo: nome, telefone: contato.telefone, resposta, saudacao };
   // Primeiro as variações {a|b}; os valores entram depois, para o texto do cliente nunca virar comando.
   return String(modelo)
     .replace(/\{([^{}]*\|[^{}]*)\}/g, (_, o) => { const p = o.split('|'); return p[Math.floor(sorteio() * p.length)]; })
     .replace(/\{(\w+)\}/g, (tudo, k) => (Object.hasOwn(valores, k) ? valores[k] : tudo));
+}
+
+// Figurinha, só emoji ou só risada não respondem pergunta nenhuma: o fluxo continua esperando.
+export function soReacao(texto, rotulo = null) {
+  if (rotulo === 'figurinha' && (!texto || /^\[figurinha\]/.test(texto))) return true;
+  const t = semAcento(texto).replace(/[^\p{L}\p{N}]+/gu, '');
+  return !t || /^(k{2,}|(ha|he|hi|hua|rs)+h?s?)$/.test(t);
+}
+// Toda vez que a conversa sai do robô, o cliente fica sabendo.
+export const SUPORTE = 'Certo! Vou te passar para o nosso *suporte* 🙋 É só aguardar aqui mesmo, que já te respondem.';
+const PEDE_EMAIL = {
+  primeira: 'Boa! 🧡 Para gerar o seu Pix, me manda o seu *melhor e-mail*?',
+  faltou: 'Quase! 😅 Acho que faltou um pedacinho. Me manda o e-mail completo, assim: *nome@gmail.com*',
+  porque: 'Só falta o seu *e-mail* 🧡 O Mercado Pago pede para gerar o Pix.\n\nÉ só escrever aqui, assim: *nome@gmail.com*',
+};
+
+// Fluxo montado no quadro: cada bloco diz para onde vai em "prox" ('' = termina ali). Sem "prox", vale a ordem da lista.
+// Uma volta sem pergunta nem espera mandaria centenas de mensagens de uma vez: devolve o bloco onde isso acontece.
+export function voltaSemPausa(passos) {
+  const por = new Map(passos.map((p) => [p.id, p])), visto = new Map();
+  const vai = (p) => (typeof p.prox !== 'string' || ['pergunta', 'espera', 'humano', 'fim'].includes(p.tipo) ? [] : ['condicao', 'tem_etiqueta', 'sorteio'].includes(p.tipo) ? [p.entao, p.senao] : [p.prox]).map((x) => por.get(x)).filter(Boolean);
+  const olhar = (p) => { visto.set(p.id, 1); for (const x of vai(p)) if (visto.get(x.id) === 1) return x; else if (!visto.has(x.id)) { const r = olhar(x); if (r) return r; } visto.set(p.id, 2); return null; };
+  for (const p of passos) if (!visto.has(p.id)) { const r = olhar(p); if (r) return r; }
+  return null;
 }
 
 // Como a mensagem do cliente precisa bater com as palavras do fluxo.
@@ -31,7 +57,7 @@ export function casa(regra, texto, palavras) {
   return contemPalavra(texto, palavras);
 }
 
-export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date.now, sortear = Math.random, canal = null, lerArquivo = () => null, rastreio = null, linkPagamento = null, pix = null, versaoGraph = 'v26.0' } = {}) {
+export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date.now, sortear = Math.random, canal = null, lerArquivo = () => null, rastreio = null, linkPagamento = null, pix = null, cobrindo = () => [], versaoGraph = 'v26.0' } = {}) {
   const um = (sql, ...a) => db.prepare(sql).get(...a);
   const todos = (sql, ...a) => db.prepare(sql).all(...a);
   const rodar = (sql, ...a) => db.prepare(sql).run(...a);
@@ -56,14 +82,14 @@ export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date
     return j.messages?.[0]?.id ?? null;
   }
 
-  const rotulo = (mime) => `[${{ image: 'imagem', video: 'vídeo', audio: 'áudio' }[String(mime).split('/')[0]] ?? 'documento'}]`;
+  const rotulo = (mime, figurinha) => figurinha ? '[figurinha]' : `[${{ image: 'imagem', video: 'vídeo', audio: 'áudio' }[String(mime).split('/')[0]] ?? 'documento'}]`;
   async function enviar(conversaId, texto, origem, modelo = null, arquivoId = null, jeito = {}) {
     const conversa = um('SELECT * FROM conversas WHERE id=?', conversaId);
     if (!conversa) throw new Error('Conversa não encontrada');
     const conexao = um('SELECT * FROM conexoes WHERE id=?', conversa.conexao_id);
     const contato = um('SELECT * FROM contatos WHERE id=?', conversa.contato_id);
     const lido = arquivoId ? lerArquivo(arquivoId) : null, midia = lido && { ...lido, ...jeito };
-    const visivel = modelo ? `[modelo ${modelo.nome}] ${texto}` : texto || (midia ? rotulo(midia.mime) : '');
+    const visivel = modelo ? `[modelo ${modelo.nome}] ${texto}` : texto || (midia ? rotulo(midia.mime, midia.figurinha) : '');
     // Grava antes de enviar: o aviso de "entregue" pode chegar antes da resposta do envio.
     const externo = conexao.tipo === 'qr' && canal ? await canal.novoId(conexao.id) : null;
     const id = Number(rodar("INSERT INTO mensagens(conversa_id,direcao,texto,status,externo_id,origem,arquivo_id,criado) VALUES(?,'saida',?,'enviando',?,?,?,?)", conversaId, visivel, externo, origem, midia ? arquivoId : null, agora()).lastInsertRowid);
@@ -128,15 +154,15 @@ export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date
         if (i < 0) return fim('concluido');
         if (ex.total >= MAX_PASSOS) return fim('parado');
         const p = passos[i];
-        const seguinte = passos[i + 1]?.id ?? null;
+        const quadro = typeof p.prox === 'string', seguinte = quadro ? p.prox || null : passos[i + 1]?.id ?? null;
         const conversa = um('SELECT * FROM conversas WHERE id=?', ex.conversa_id);
         const contato = um('SELECT * FROM contatos WHERE id=?', conversa.contato_id);
         const ir = (passo, quando = agora(), estado = 'rodando') =>
-          rodar("UPDATE execucoes SET passo=?, retomar_em=?, estado=?, total=total+1, sinal=NULL WHERE id=? AND estado='rodando'", passo, quando, estado, execId);
+          rodar("UPDATE execucoes SET passo=?, retomar_em=?, estado=?, total=total+1, sinal=NULL, cutuca_em=NULL, cutucoes=0 WHERE id=? AND estado='rodando'", passo, quando, estado, execId);
 
         const item = p.tipo === 'item' ? acharItem(p.ref) : null;
         if (p.tipo === 'item' && !item) { ir(seguinte); continue; } // apagado da Biblioteca: segue o funil
-        const antes = ['mensagem', 'pergunta', 'midia', 'item'].includes(p.tipo) ? Number(p.antes) || 0 : 0;
+        const antes = MANDA.has(p.tipo) ? Number(p.antes) || 0 : 0;
         if (antes > 0 && ex.sinal !== `p:${p.id}`) { // espera quieto e, no fim, mostra "digitando" ou "gravando"
           const quieto = p.quieto ? antes : Math.max(0, antes - 15), marcar = (s, seg) => rodar("UPDATE execucoes SET sinal=?, retomar_em=? WHERE id=? AND estado='rodando'", s, agora() + seg * 1000, execId);
           if (quieto && ex.sinal !== `e:${p.id}`) { marcar(p.quieto ? `p:${p.id}` : `e:${p.id}`, quieto); return; }
@@ -145,17 +171,19 @@ export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date
           marcar(`p:${p.id}`, antes - quieto); return;
         }
 
-        if (['mensagem', 'pergunta', 'midia', 'item'].includes(p.tipo)) {
+        if (MANDA.has(p.tipo)) {
           if (canal && um('SELECT tipo FROM conexoes WHERE id=?', conversa.conexao_id).tipo === 'qr' && canal.estado(conversa.conexao_id).estado === 'caiu') { // espera voltar
             rodar("UPDATE execucoes SET retomar_em=? WHERE id=? AND estado='rodando'", agora() + 15e3, execId); return;
           }
-          const r = await enviar(conversa.id, montarTexto((item ? item.texto : p.texto) ?? '', contato, ex.resposta), 'fluxo', null, item ? item.arquivo_id : p.tipo === 'midia' ? p.arquivo_id : null, item?.jeito);
+          const r = await enviar(conversa.id, montarTexto((item ? item.texto : p.texto) ?? '', contato, ex.resposta), 'fluxo', null, item ? item.arquivo_id : ['midia', 'figurinha'].includes(p.tipo) ? p.arquivo_id : null, item?.jeito ?? (p.tipo === 'figurinha' ? { figurinha: lerArquivo(p.arquivo_id)?.mime === 'image/webp' } : p.tipo === 'chave' ? { copiar: { botao: 'Copiar chave Pix', codigo: String(p.chave).trim() } } : {}));
           if (r.status === 'falhou') return fim('parado');
+          if (p.tipo === 'chave') await enviar(conversa.id, String(p.chave).trim(), 'fluxo'); // a chave sozinha, para quem não vê o botão
           ir(seguinte, agora(), p.tipo === 'pergunta' ? 'aguardando' : 'rodando');
           const limite = p.tipo === 'pergunta' ? Number(p.limite) || 0 : 0;
-          rodar('UPDATE execucoes SET vence_em=?, vence_passo=? WHERE id=?', limite > 0 ? agora() + limite * 6e4 : null, limite > 0 ? p.semresposta || seguinte : null, execId);
+          rodar('UPDATE execucoes SET vence_em=?, vence_passo=?, sinal=? WHERE id=?', limite > 0 ? agora() + limite * 6e4 : null, limite > 0 ? p.semresposta || (quadro ? null : seguinte) : null, p.tipo === 'pergunta' ? `q:${p.id}` : null, execId);
         } else if (p.tipo === 'espera') {
-          ir(seguinte, agora() + Math.max(1, Number(p.segundos) || 1) * 1000);
+          const de = Math.max(1, Number(p.segundos) || 1), ate = Math.max(de, Number(p.ate) || 0); // com "até", sorteia um tempo entre os dois
+          ir(seguinte, agora() + Math.round((de + sortear() * (ate - de)) * 1000));
         } else if (p.tipo === 'condicao') {
           ir((contemPalavra(ex.resposta, lista(p.palavras)) ? p.entao : p.senao) || seguinte);
         } else if (p.tipo === 'tem_etiqueta') {
@@ -172,16 +200,29 @@ export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date
         } else if (p.tipo === 'cobrar') {
           if (pix?.ligado() && !contato.email) { // o Pix precisa do e-mail de quem paga: pega da última resposta ou pergunta uma vez
             const achou = acharEmail(ex.resposta), perguntou = ex.sinal === `email:${p.id}`;
-            if (achou) { rodar('UPDATE contatos SET email=? WHERE id=?', achou, contato.id); contato.email = achou; avisar('contatos'); }
-            else if (perguntou) { rodar("UPDATE conversas SET status='humano' WHERE id=?", conversa.id); avisar('conversa', conversa.id); return fim('parado'); }
-            else {
-              const q = await enviar(conversa.id, 'Boa! 🧡 Para gerar o seu Pix, me manda o seu *melhor e-mail*?', 'fluxo'); if (q.status === 'falhou') return fim('parado');
-              rodar("UPDATE execucoes SET estado='aguardando', sinal=?, total=total+1, vence_em=?, vence_passo=NULL WHERE id=? AND estado='rodando'", `email:${p.id}`, agora() + 864e5, execId); return;
+            if (achou) {
+              rodar('UPDATE contatos SET email=? WHERE id=?', achou, contato.id); contato.email = achou; avisar('contatos');
+              if (perguntou && rodar("UPDATE conversas SET status='aberta' WHERE id=? AND status='humano'", conversa.id).changes) avisar('conversa', conversa.id);
+            } else if (perguntou) { // respondeu outra coisa: tira a dúvida ou lembra, mas nunca desiste do e-mail
+              const t = semAcento(ex.resposta), tentou = /@|arroba|gmail|hotmail|outlook|yahoo|icloud/.test(t), semEmail = /\b(nao (tenho|uso)|sem) (um |nenhum )?e-?\s?mail/.test(t);
+              const fala = tentou ? PEDE_EMAIL.faltou : null, sobreEmail = !semEmail && /\be-?\s?mail/.test(t); // "meu e-mail é": o endereço vem na próxima
+              const desvio = !fala && !sobreEmail && (p.desvios ?? []).find(([palavras, passo]) => contemPalavra(ex.resposta, lista(palavras)) && passos.some((x) => x.id === passo));
+              if (desvio) { ir(desvio[1]); continue; }
+              const cansou = ex.cutucoes >= 3; // já lembrou bastante: chama uma pessoa, mas o e-mail ainda gera o Pix se chegar
+              rodar("UPDATE execucoes SET estado='aguardando', total=total+1, vence_em=?, vence_passo=NULL, cutuca_em=?, cutucoes=cutucoes+? WHERE id=? AND estado='rodando'", agora() + 7 * 864e5, fala || cansou ? null : agora() + LEMBRAR, fala && !cansou ? 1 : 0, execId);
+              if (cansou) { // avisa uma vez só
+                if (rodar("UPDATE conversas SET status='humano' WHERE id=? AND status<>'humano'", conversa.id).changes) { avisar('conversa', conversa.id); await enviar(conversa.id, `${SUPORTE}\n\nSe quiser continuar com o Pix, é só me mandar o seu *e-mail* que eu gero na hora 🧡`, 'fluxo'); }
+              }
+              else if (fala) await enviar(conversa.id, fala, 'fluxo');
+              return;
+            } else {
+              const q = await enviar(conversa.id, PEDE_EMAIL.primeira, 'fluxo'); if (q.status === 'falhou') return fim('parado');
+              rodar("UPDATE execucoes SET estado='aguardando', sinal=?, total=total+1, vence_em=?, vence_passo=NULL WHERE id=? AND estado='rodando'", `email:${p.id}`, agora() + 7 * 864e5, execId); return;
             }
           }
           const r = await cobrar(conversa.id, Number(p.produto_id), montarTexto(p.texto ?? '', contato, ex.resposta), 'fluxo').catch((e) => ({ status: 'falhou', erro: e.message }));
           if (r.status === 'falhou') { // sem link não dá para vender: uma pessoa assume
-            rodar("UPDATE conversas SET status='humano' WHERE id=?", conversa.id); avisar('conversa', conversa.id); console.error('link de pagamento:', r.erro); return fim('parado');
+            rodar("UPDATE conversas SET status='humano' WHERE id=?", conversa.id); avisar('conversa', conversa.id); console.error('link de pagamento:', r.erro); fim('parado'); await enviar(conversa.id, SUPORTE, 'fluxo'); return;
           }
           ir(seguinte);
         } else if (p.tipo === 'etapa') {
@@ -272,15 +313,20 @@ export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date
       return conversa.id;
     }
     if (antiga) return conversa.id; // chegou enquanto estava desligado: mostra, mas o robô não responde atrasado
-    const esperando = um("SELECT id FROM execucoes WHERE conversa_id=? AND estado='aguardando' ORDER BY id DESC", conversa.id);
+    const esperando = um("SELECT * FROM execucoes WHERE conversa_id=? AND estado='aguardando' ORDER BY id DESC", conversa.id);
+    if (esperando && soReacao(texto, rot)) { // não gasta a resposta: se nada vier em seguida, o fluxo lembra a pessoa
+      if (esperando.cutucoes < (esperando.sinal?.startsWith('email:') ? 3 : 1)) rodar("UPDATE execucoes SET cutuca_em=? WHERE id=? AND estado='aguardando'", agora() + LEMBRAR, esperando.id);
+      return conversa.id;
+    }
     if (esperando) {
-      rodar("UPDATE execucoes SET estado='rodando', resposta=?, retomar_em=?, vence_em=NULL WHERE id=?", texto, agora(), esperando.id);
+      rodar("UPDATE execucoes SET estado='rodando', resposta=?, retomar_em=?, vence_em=NULL, cutuca_em=NULL WHERE id=?", texto, agora(), esperando.id);
       await continuar(esperando.id);
       return conversa.id;
     }
     if (conversa.status === 'humano' || um("SELECT 1 FROM execucoes WHERE conversa_id=? AND estado='rodando'", conversa.id)) return conversa.id;
     // "uma vez por cliente": quem já passou pelo funil não recebe tudo de novo
-    const ativos = todos('SELECT * FROM fluxos f WHERE ativo=1 AND (conexao_id IS NULL OR conexao_id=?) AND NOT(uma_vez=1 AND EXISTS(SELECT 1 FROM execucoes e JOIN conversas v ON v.id=e.conversa_id WHERE e.fluxo_id=f.id AND v.contato_id=?)) ORDER BY id', conexaoId, contato.id);
+    // número reserva no lugar do que caiu: atende com os fluxos dele, e quem parou no meio pode recomeçar por aqui
+    const cobre = cobrindo(conexaoId), ativos = todos(`SELECT * FROM fluxos f WHERE ativo=1 AND (conexao_id IS NULL OR conexao_id=?${' OR conexao_id=?'.repeat(cobre.length)}) AND NOT(uma_vez=1 AND EXISTS(SELECT 1 FROM execucoes e JOIN conversas v ON v.id=e.conversa_id WHERE e.fluxo_id=f.id AND ${cobre.length ? 'v.id' : 'v.contato_id'}=?)) ORDER BY id`, conexaoId, ...cobre, cobre.length ? conversa.id : contato.id);
     const fluxo = ativos.find((f) => f.gatilho === 'palavra' && casa(f.regra, texto, lista(f.palavras)))
       ?? (primeira ? ativos.find((f) => f.gatilho === 'primeira') : null);
     if (fluxo) await iniciarFluxo(fluxo.id, conversa.id, fluxo.atraso);
@@ -452,12 +498,24 @@ export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date
     fim(e.status, e.erro);
   }
 
+  // A pessoa mandou figurinha (ou algo que não responde) e parou por aí.
+  async function cutucar(ex) {
+    const v = um('SELECT v.*,x.tipo FROM conversas v JOIN conexoes x ON x.id=v.conexao_id WHERE v.id=?', ex.conversa_id), marcar = (em, n) => rodar("UPDATE execucoes SET cutuca_em=?, cutucoes=cutucoes+? WHERE id=? AND estado='aguardando'", em, n, ex.id).changes;
+    if (v.tipo === 'qr' && canal?.estado(v.conexao_id).estado === 'caiu') return marcar(agora() + 15e3, 0); // espera voltar
+    if (ex.sinal?.startsWith('email:')) { if (marcar(null, 1)) await enviar(v.id, PEDE_EMAIL.porque, 'fluxo'); return; }
+    const passos = JSON.parse(um('SELECT passos FROM fluxos WHERE id=?', ex.fluxo_id).passos), i = passos.findIndex((p) => p.id === ex.passo), p = ex.sinal?.startsWith('q:') ? passos.find((x) => x.id === ex.sinal.slice(2)) : passos[(i < 0 ? passos.length : i) - 1];
+    if (!String(p?.texto ?? '').includes('?')) return marcar(null, 0); // recado sem pergunta: não precisa cobrar resposta
+    if (marcar(null, 1)) await enviar(v.id, 'Haha 😄 Me responde *por escrito* aqui, que eu já continuo com você!', 'fluxo');
+  }
+
   let girando = false;
   async function girar() {
     if (girando) return;
     girando = true;
     try {
-      rodar("UPDATE execucoes SET estado='rodando', passo=vence_passo, resposta='', retomar_em=?, vence_em=NULL WHERE estado='aguardando' AND vence_em<=?", agora(), agora()); // ninguém respondeu no prazo
+      rodar("UPDATE execucoes SET estado='rodando', passo=vence_passo, resposta='', retomar_em=?, vence_em=NULL, cutuca_em=NULL WHERE estado='aguardando' AND vence_em<=?", agora(), agora()); // ninguém respondeu no prazo
+      for (const e of todos("SELECT * FROM execucoes WHERE estado='aguardando' AND cutuca_em<=?", agora()))
+        await cutucar(e).catch((x) => console.error('lembrete', e.id, x.message));
       for (const e of todos("SELECT id FROM execucoes WHERE estado='rodando' AND retomar_em<=?", agora()))
         await continuar(e.id).catch((x) => console.error('fluxo', e.id, x.message));
       for (const a of todos("SELECT * FROM agendadas WHERE status='fila' AND quando<=? ORDER BY quando LIMIT 5", agora()))

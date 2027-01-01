@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { funilSolyn } from './funil-solyn.mjs';
+import { SUPORTE } from './motor.mjs';
 
 const SIM = 'sim,quero,pode,claro,ok,manda,bora,aceito,certo,isso,uso,tenho,link,pix,comprar,gostei', DUVIDA = 'duvida,como funciona,funciona,seguro,garantia,golpe,porque,por que';
 const diz = (id, texto) => ({ id, tipo: 'mensagem', texto, antes: 3 }), pergunta = (id, texto, limite, semresposta) => ({ id, tipo: 'pergunta', texto, limite, semresposta, antes: 3 }), se = (id, palavras, entao, senao) => ({ id, tipo: 'condicao', palavras, entao, senao }), pessoa = (id) => ({ id, tipo: 'humano' }), espera = (id, segundos) => ({ id, tipo: 'espera', segundos });
@@ -23,13 +24,13 @@ function fluxo(p) { // p: produto_id, etapa(nome), aberta, serve, naoserve, avis
     { id: 'pagar', tipo: 'cobrar', produto_id: p.produto_id, texto: p.link },
     ...et('e3', 'Aguardando pagamento'),
     pergunta('pagou', 'Qualquer dúvida na hora de pagar, é só me chamar aqui 💬', 60, 'lembra'),
-    diz('confere', 'Recebi! Vou conferir se o pagamento entrou e já te respondo.'), pessoa('p1'),
+    diz('confere', 'Recebi! 🔎 Vou te passar para o nosso *suporte* conferir o pagamento. É só aguardar aqui mesmo, que já te respondem.'), pessoa('p1'),
     pergunta('lembra', 'Oi, *{nome}*! 👋 Conseguiu pagar?\n\nSe travou em alguma parte, me fala que eu te ajudo.', 1440, 'ultima'),
-    diz('confere2', 'Certo! Vou conferir e já te respondo.'), pessoa('p2'),
+    diz('confere2', 'Certo! 🙋 Vou te passar para o nosso *suporte* conferir. É só aguardar aqui mesmo, que já te respondem.'), pessoa('p2'),
     diz('ultima', 'Oi, *{nome}*! O seu Pix vale por *24 horas* ⏰ Se passar, é só me chamar que eu gero outro.\n\n🛡️ Você tem *7 dias* para testar e pode pedir o dinheiro de volta.\n\nNão vou mais te lembrar, mas pode me chamar quando quiser 🧡'), { id: 'f1', tipo: 'fim' },
-    pergunta('objecao', 'Tranquilo, {nome}! Me conta só uma coisa: foi o valor, alguma dúvida ou é melhor ver isso depois?', 1440, 'fim'), pessoa('p3'),
+    pergunta('objecao', 'Tranquilo, {nome}! Me conta só uma coisa: foi o valor, alguma dúvida ou é melhor ver isso depois?', 1440, 'fim'), diz('objecao2', SUPORTE), pessoa('p3'),
     diz('naoserve', p.avisoNao), { id: 'f2', tipo: 'fim' },
-    diz('duvida', 'Boa! Vou chamar uma pessoa para te responder direitinho.'), pessoa('p4'),
+    diz('duvida', 'Boa! Essa eu prefiro que o nosso *suporte* te responda direitinho 🙋\n\nJá estou te passando para lá. É só aguardar aqui mesmo 🧡'), pessoa('p4'),
     { id: 'fim', tipo: 'fim' },
   ];
 }
@@ -50,7 +51,7 @@ const posVenda = (nome, tag) => [pergunta('d', `Oi, *{nome}*! 👋 Conseguiu ins
   se('k0', 'nao,erro,travou,travado,ajuda,problema,como,onde', 'p'), se('k1', 'sim,consegui,deu certo,instalei,instalado,instalou,funcionou,funcionando,ja,show,top,perfeito,foi,tudo certo,ok,beleza,blz', 'boa', 'p'), diz('boa', 'Boa! 🎉 Aproveita bastante. Qualquer coisa, é só me chamar aqui.'), espera('esp', 259200),
   pergunta('dep', `Oi, *{nome}*! Já faz uns dias que você está com o *${nome}* 🧡\n\nO que você está achando? Pode ser sincero, por *texto ou áudio*. Isso me ajuda a melhorar.`, 4320, 'f'), se('k2', 'nao funciona,nao funcionou,ruim,pessimo,horrivel,nao gostei,erro,travou,trava,problema,reembolso,devolver,dinheiro de volta,parou', 'ruim'),
   pergunta('aut', 'Obrigado por contar! 🙏\n\nPosso mostrar a sua opinião para outras pessoas, *com o seu primeiro nome*?\n\n1️⃣ Pode\n2️⃣ Prefiro que não', 2880, 'f'), se('k3', '2,nao,prefiro', 'naoaut'), se('k4', '1,sim,pode,claro,ok,autorizo,com certeza,beleza,blz', 'autoriza', 'p'),
-  ...(tag ? [{ id: 'autoriza', tipo: 'etiqueta', etiqueta_id: tag }, diz('valeu', 'Valeu demais! 🧡')] : [diz('autoriza', 'Valeu demais! 🧡')]), pessoa('p5'), diz('naoaut', 'Sem problema, fica só entre a gente 😉 Obrigado!'), { id: 'f6', tipo: 'fim' }, diz('ruim', 'Obrigado por falar. Quero resolver isso com você. Já te respondo aqui 🙏'), pessoa('p6'), pessoa('p'), { id: 'f', tipo: 'fim' }];
+  ...(tag ? [{ id: 'autoriza', tipo: 'etiqueta', etiqueta_id: tag }, diz('valeu', 'Valeu demais! 🧡')] : [diz('autoriza', 'Valeu demais! 🧡')]), pessoa('p5'), diz('naoaut', 'Sem problema, fica só entre a gente 😉 Obrigado!'), { id: 'f6', tipo: 'fim' }, diz('ruim', 'Obrigado por falar 🙏 Quero resolver isso com você. Vou te passar para o nosso *suporte* agora. É só aguardar aqui mesmo.'), pessoa('p6'), diz('p', SUPORTE), pessoa('p7'), { id: 'f', tipo: 'fim' }];
 export const entregas = (ids) => [
   ids.solyn && ids.arqSolyn && { nome: 'Entrega do Solyn', gatilho: 'venda', palavras: String(ids.solyn), passos: [diz('a', '🎉 *Pagamento confirmado, {nome}!*\n\nObrigado pela confiança! 🧡\nJá estou te mandando o *Solyn* aqui embaixo 👇'), { id: 'b', tipo: 'midia', arquivo_id: ids.arqSolyn, texto: '' },
     diz('c', '📲 *Para instalar no Android:*\n\n1️⃣ Toque no arquivo *Solyn.apk* aqui em cima.\n2️⃣ O celular vai pedir permissão para instalar. Toque em *Configurações*, ligue a permissão e volte.\n3️⃣ Toque em *Instalar* e depois em *Abrir*.\n\nℹ️ O Solyn não fica na Play Store, então o Android pode mostrar um aviso antes. É normal.'), espera('t', 1800), ...posVenda('Solyn', ids.tagDepoimento)] },

@@ -13,6 +13,14 @@ Entrega por e-mail: em Entregáveis, crie a página e envie o arquivo. No produt
 
 VSL: na tela VSL, cadastre o vídeo e copie o endereço do medidor para o `config.js` da página. O sistema precisa estar em um endereço https.
 
+## Fluxos em quadro
+
+Em Automações > Fluxos, cada fluxo é um quadro com blocos ligados por linhas: texto, mídia, figurinha, pergunta com prazo, espera variável, decisões, cobrança no Pix e chave Pix. Nos textos dá para usar `{saudacao}`, `{nome}` e variações como `{Oi|Olá}`.
+
+## Contingência
+
+Avisa quando um WhatsApp cai, passa os fluxos e os links rastreados para o número reserva e faz uma cópia diária do banco em `data/copias-diarias` (e numa pasta fora do computador, se você escolher).
+
 ## Receber por Pix (Mercado Pago)
 
 1. Cadastre uma chave Pix no aplicativo do Mercado Pago.

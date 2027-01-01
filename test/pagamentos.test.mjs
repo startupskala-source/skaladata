@@ -76,7 +76,7 @@ test('robô manda o link; sem oferta ligada, passa para uma pessoa', async () =>
     const fluxo = async (prod, pal) => s.api('POST', 'fluxos', { nome: pal, gatilho: 'palavra', palavras: pal, ativo: true, passos: [{ id: 'a', tipo: 'cobrar', produto_id: prod, texto: 'Oi {nome}, pague:' }] });
     assert.equal((await fluxo(p, 'comprar')).codigo, 200); await fluxo(solto, 'solto'); assert.equal((await fluxo('', 'x')).codigo, 400);
     const v = await s.diz('comprar'), m = (await s.api('GET', `conversas/${v}`)).d.mensagens.at(-1).texto; assert.match(m, /^Oi Ana, pague:\n\nhttps:\/\/app\.x\.com\/p\//); assert.equal((await s.vendas())[0].status, 'pendente');
-    const v2 = await s.diz('solto', '5511900000002'), c2 = (await s.api('GET', `conversas/${v2}`)).d; assert.equal(c2.status, 'humano'); assert.equal(c2.mensagens.length, 1);
+    const v2 = await s.diz('solto', '5511900000002'), c2 = (await s.api('GET', `conversas/${v2}`)).d; assert.equal(c2.status, 'humano'); assert.equal(c2.mensagens.length, 2); assert.match(c2.mensagens.at(-1).texto, /\*suporte\*/); // o cliente fica sabendo que uma pessoa vai responder
   } finally { s.fechar(); }
 });
 

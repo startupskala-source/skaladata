@@ -9,7 +9,9 @@ const API = 'https://api.mercadopago.com', MIN = 60e3, DIA = 864e5;
 export function lerChavePix(caminho) {
   try { return /^[ \t]*MP_ACCESS_TOKEN[ \t]*=[ \t]*(["']?)([^\s"']*)\1[ \t]*\r?$/m.exec(readFileSync(caminho, 'utf8').replace(/^\uFEFF/, ''))?.[2] ?? ''; } catch { return ''; }
 }
-export const acharEmail = (t) => { const m = String(t ?? '').match(/[^\s,;:<>()"]+@[^\s,;:<>()"]+/); const x = m?.[0].replace(/[.!?]+$/, '').toLowerCase(); return x && emailCerto(x) ? x : null; };
+const umEmail = (t) => { const m = t.match(/[^\s,;:<>()"]+@[^\s,;:<>()"]+/); const x = m?.[0].replace(/[.!?]+$/, '').toLowerCase(); return x && emailCerto(x) ? x : null; };
+// aceita também "ana @gmail.com" e "ana arroba gmail ponto com"
+export const acharEmail = (t) => { t = String(t ?? ''); return umEmail(t) ?? umEmail(t.replace(/\s*(@|\barroba\b)\s*/gi, '@').replace(/\s+ponto\s+/gi, '.')); };
 
 // O que o cliente lê junto do botão: produto, valor, como pagar e o que acontece depois. *assim* vira negrito no WhatsApp.
 const limpo = (t) => String(t ?? '').replace(/[*_~`]/g, '').replace(/\s+/g, ' ').trim();

@@ -1,5 +1,6 @@
 // Áudios do funil do Solyn. Grave ou envie cada um na Biblioteca com o nome daqui e rode: node audios-solyn.mjs
 // Cada áudio que existir entra no lugar do texto; o que faltar continua em texto. Sem o nome da pessoa, porque a gravação é uma só.
+import { explicitar } from './public/quadro.js';
 import { DatabaseSync } from 'node:sqlite';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,8 +21,9 @@ const DEPOIMENTO = 'Solyn depoimento';
 export function ligarAudios(db) {
   const um = (s, ...a) => db.prepare(s).get(...a), f = um("SELECT * FROM fluxos WHERE nome='Funil do Solyn'"); if (!f) throw new Error('O Funil do Solyn não existe');
   const passos = JSON.parse(f.passos), cobra = passos.find((p) => p.tipo === 'cobrar'), base = { produto_id: cobra?.produto_id, etapa: (n) => um('SELECT id FROM etapas WHERE nome=?', n)?.id, video: passos.find((p) => p.tipo === 'midia')?.arquivo_id };
+  const igual = (l) => JSON.stringify(explicitar(l).map(({ x, y, ini, ...p }) => Object.entries(p).sort(([a], [b]) => (a < b ? -1 : 1)))); // arrastar blocos no quadro não conta como edição
   const antes = Object.fromEntries(passos.filter((p) => p.tipo === 'item').map((p) => [p.id.replace(/^som_/, ''), { ref: p.ref, segundos: passos.find((x) => x.id === `ouvir_${p.id}`)?.segundos ?? 6 }]));
-  if (JSON.stringify(funilSolyn({ ...base, audios: antes })) !== f.passos) throw new Error('O funil foi editado à mão. Não troquei nada, para não perder o que você escreveu');
+  if (igual(funilSolyn({ ...base, audios: antes })) !== igual(passos)) throw new Error('O funil foi editado à mão. Não troquei nada, para não perder o que você escreveu');
   const audios = {}, item = (n) => um("SELECT id,segundos FROM itens WHERE lower(nome) LIKE lower(?)||'%' ORDER BY id DESC LIMIT 1", n), pega = (x) => ({ ref: `i${x.id}`, segundos: Math.min(60, Math.max(4, x.segundos || 8)) });
   for (const [id, nome] of roteiros) { const x = um("SELECT id,segundos FROM itens WHERE tipo='audio' AND lower(nome)=lower(?)", nome); if (x) audios[id] = pega(x); }
   const d = item(DEPOIMENTO); if (d) audios.depoimento = pega(d);

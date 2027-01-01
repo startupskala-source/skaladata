@@ -93,3 +93,47 @@ test('lê a chave do .env e acha o e-mail no meio da frase', () => {
   writeFileSync(join(p, '.env'), 'MP_ACCESS_TOKEN=\r\nY=2\r\n'); assert.equal(lerChavePix(join(p, '.env')), ''); assert.equal(lerChavePix(join(p, 'nada')), ''); rmSync(p, { recursive: true });
   assert.equal(acharEmail('meu email é Ana@X.com, tá?'), 'ana@x.com'); assert.equal(acharEmail('não tenho'), null);
 });
+
+// Conversa pelo Funil do Solyn até o pedido de e-mail. "fala" aceita texto ou { figurinha: true }.
+async function ateEmail(s) {
+  instalar(s.db); const f = s.db.prepare("SELECT * FROM fluxos WHERE nome='Funil do Solyn'").get(); s.db.prepare('UPDATE fluxos SET ativo=1 WHERE id=?').run(f.id);
+  const tel = '5511900000007', v = await s.diz('oi, quero saber do solyn', tel), cx = s.db.prepare('SELECT conexao_id FROM conversas WHERE id=?').get(v).conexao_id; let n = 0;
+  const fala = async (x, seg = 2) => { await s.motor.receber({ conexaoId: cx, telefone: tel, nome: 'Ana Souza', texto: typeof x === 'string' ? x : '', rotulo: typeof x === 'string' ? null : x.rotulo, externoId: `f${++n}` }); await s.andar(seg); };
+  const fim = async () => (await s.saiu(v)).at(-1), situacao = async () => (await s.api('GET', `conversas/${v}`)).status, email = () => s.db.prepare("SELECT email FROM contatos WHERE telefone=?").get(tel).email;
+  await fala('sim', 60); await fala('1', 60); await fala('Sim'); assert.match(await fim(), /melhor e-mail/);
+  return { v, fala, fim, situacao, email, qtos: async () => (await s.saiu(v)).length };
+}
+const FIG = { rotulo: 'figurinha' };
+
+com('figurinha na hora do e-mail não trava: o e-mail seguinte gera o Pix', async (s) => {
+  const c = await ateEmail(s), antes = await c.qtos(); await c.fala(FIG, 11); assert.equal(await c.qtos(), antes); // o caso real: 11 s depois veio o e-mail
+  await c.fala('Ana.Souza@Teste.com', 60); assert.equal(c.email(), 'ana.souza@teste.com'); assert.equal(s.mp.criados, 1); assert.ok((await s.saiu(c.v)).some((x) => x.includes(COPIA))); assert.notEqual(await c.situacao(), 'humano');
+});
+
+com('só a figurinha, risada ou conversa solta: lembra do e-mail, e no fim chama uma pessoa sem perder o Pix', async (s) => {
+  const c = await ateEmail(s); await c.fala(FIG, 40); assert.match(await c.fim(), /Mercado Pago pede/); let n = await c.qtos(); await s.andar(600); assert.equal(await c.qtos(), n); // lembra uma vez por mensagem
+  await c.fala('kkkkkk 😂', 40); assert.equal(await c.qtos(), ++n); await c.fala('meu cachorro comeu o carregador', 40); assert.equal(await c.qtos(), ++n); assert.notEqual(await c.situacao(), 'humano');
+  await c.fala('oxe', 40); assert.equal(await c.situacao(), 'humano'); assert.equal(await c.qtos(), ++n); assert.match(await c.fim(), /passar para o nosso \*suporte/); await c.fala('alô', 40); await c.fala(FIG, 40); assert.equal(await c.qtos(), n); // cansou: para de lembrar
+  await c.fala('ta bom, é ana@teste.com', 60); assert.equal(s.mp.criados, 1); assert.notEqual(await c.situacao(), 'humano');
+});
+
+com('dúvida na hora do e-mail é respondida e volta para o Pix; e-mail incompleto pede de novo', async (s) => {
+  const c = await ateEmail(s); await c.fala('mas é seguro isso?', 60); assert.match(await c.fim(), /certo em desconfiar/); await c.fala('sim', 5); assert.match(await c.fim(), /melhor e-mail/);
+  await c.fala('ana@gmail', 3); assert.match(await c.fim(), /faltou um pedacinho/); const n = await c.qtos(); await c.fala('meu e-mail é', 3); assert.equal(await c.qtos(), n); await c.fala('ana arroba gmail ponto com', 60); assert.equal(c.email(), 'ana@gmail.com'); assert.equal(s.mp.criados, 1);
+});
+
+com('figurinha no meio das perguntas não gasta a resposta nem chama uma pessoa', async (s) => {
+  instalar(s.db); s.db.exec("UPDATE fluxos SET ativo=1 WHERE nome='Funil do Solyn'"); const tel = '5511900000008', v = await s.diz('solyn', tel), cx = s.db.prepare('SELECT conexao_id FROM conversas WHERE id=?').get(v).conexao_id;
+  const fig = (id) => s.motor.receber({ conexaoId: cx, telefone: tel, nome: 'Bia', texto: '', rotulo: 'figurinha', externoId: id });
+  await fig('a'); await s.andar(40); assert.match((await s.saiu(v)).at(-1), /por escrito/); const n = (await s.saiu(v)).length; await fig('b'); await s.andar(40); assert.equal((await s.saiu(v)).length, n);
+  await s.diz('sim', tel); assert.match((await s.saiu(v)).at(-1), /quando você mais ouve/); assert.notEqual((await s.api('GET', `conversas/${v}`)).status, 'humano');
+});
+
+com('se você responder pelo celular, o robô para e não lembra mais', async (s) => {
+  const c = await ateEmail(s), cx = s.db.prepare('SELECT conexao_id FROM conversas WHERE id=?').get(c.v).conexao_id; await c.fala(FIG, 3); await s.motor.receber({ conexaoId: cx, telefone: '5511900000007', texto: 'deixa comigo', deMim: true, externoId: 'z1' }); const n = await c.qtos(); await s.andar(90); assert.equal(await c.qtos(), n); assert.equal(await c.situacao(), 'humano');
+});
+
+test('acha o e-mail do jeito que a pessoa escreve', () => {
+  for (const x of ['Ana@Gmail.com', 'é ana@gmail.com.', 'ana @gmail.com', 'ana arroba gmail ponto com', 'meu email: ana@gmail.com']) assert.equal(acharEmail(x), 'ana@gmail.com', x);
+  for (const x of ['', null, 'ana@gmail', 'gmail.com', 'kkkk']) assert.equal(acharEmail(x), null, String(x));
+});

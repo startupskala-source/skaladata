@@ -7,7 +7,7 @@ import { randomBytes, randomUUID, scryptSync, timingSafeEqual, createHash, creat
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import { abrirBanco } from './db.mjs';
-import { criarMotor, soDigitos } from './motor.mjs';
+import { criarMotor, soDigitos, voltaSemPausa } from './motor.mjs';
 import { painel, atendimento } from './metricas.mjs';
 import { criarSaidas, EVENTOS } from './saidas.mjs';
 import { criarCambio } from './cambio.mjs';
@@ -21,13 +21,14 @@ import { webmParaOgg } from './audio.mjs';
 import { lerCorreio } from './correio.mjs';
 import { criarEntregador } from './entregador.mjs';
 import { criarVsl } from './vsl.mjs';
+import { criarContingencia, SITUACOES, TIPOS_RESERVA } from './contingencia.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const SETE_DIAS = 7 * 86400e3;
-const ARQUIVOS = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/logo.svg': ['logo.svg', 'image/svg+xml'], '/icone.svg': ['icone.svg', 'image/svg+xml'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/fundo.svg': ['fundo.svg', 'image/svg+xml'], '/modelos.js': ['modelos.js', 'text/javascript; charset=utf-8'] };
+const ARQUIVOS = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/quadro.js': ['quadro.js', 'text/javascript'], '/quadro.css': ['quadro.css', 'text/css'], '/inter.woff2': ['inter.woff2', 'font/woff2'], '/style.css': ['style.css', 'text/css'], '/logo.svg': ['logo.svg', 'image/svg+xml'], '/logo-claro.svg': ['logo-claro.svg', 'image/svg+xml'], '/icone.svg': ['icone.svg', 'image/svg+xml'], '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/fundo.svg': ['fundo.svg', 'image/svg+xml'], '/modelos.js': ['modelos.js', 'text/javascript; charset=utf-8'] };
 const NA_TELA = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/3gpp', 'audio/ogg', 'audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/amr']);
-const ACEITOS = new Set(['image/jpeg', 'image/png', 'video/mp4', 'audio/ogg', 'audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/webm', 'application/pdf', 'application/zip', 'text/plain', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
-const TIPOS_PASSO = ['item', 'midia', 'mensagem', 'pergunta', 'espera', 'condicao', 'tem_etiqueta', 'sorteio', 'venda', 'cobrar', 'etiqueta', 'etapa', 'humano', 'fim'];
+const ACEITOS = new Set(['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'audio/ogg', 'audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/webm', 'application/pdf', 'application/zip', 'text/plain', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+const TIPOS_PASSO = ['item', 'midia', 'figurinha', 'chave', 'mensagem', 'pergunta', 'espera', 'condicao', 'tem_etiqueta', 'sorteio', 'venda', 'cobrar', 'etiqueta', 'etapa', 'humano', 'fim'];
 
 class Falha extends Error { constructor(codigo, msg) { super(msg); this.codigo = codigo; } }
 const exigir = (ok, msg, codigo = 400) => { if (!ok) throw new Falha(codigo, msg); };
@@ -54,6 +55,7 @@ const TABELAS = {
   criativos: { cols: ['nome', 'formato', 'status', 'gancho', 'texto', 'link', 'campanha_id'], ordem: 'id DESC' },
   entregaveis: { cols: ['titulo', 'slug', 'conteudo', 'publicado', 'arquivo_id'], ordem: 'titulo' },
   vsl_videos: { cols: ['nome', 'codigo', 'duracao', 'site'], ordem: 'id DESC', admin: true },
+  reservas: { cols: ['tipo', 'nome', 'situacao', 'obs'], ordem: 'tipo,nome', admin: true },
   conexoes: { cols: ['nome', 'tipo', 'phone_id', 'token', 'app_secret', 'verify_token', 'ativo', 'limite_dia'], ordem: 'id', admin: true },
 };
 
@@ -85,6 +87,7 @@ function validar(tabela, d) {
     if ('numero' in d) { d.numero = soDigitos(d.numero); exigir(d.numero.length >= 10 && d.numero.length <= 15, 'Informe o número do WhatsApp com o código do país'); }
     if ('texto' in d) { d.texto = String(d.texto ?? '').trim(); exigir(d.texto && d.texto.length <= 300, 'Escreva a mensagem que o cliente vai mandar (até 300 letras)'); }
   }
+  if (tabela === 'reservas') { exigir(!('tipo' in d) || TIPOS_RESERVA.includes(d.tipo), 'Escolha o tipo'); exigir(!('situacao' in d) || SITUACOES.includes(d.situacao), 'Escolha a situação'); if ('obs' in d) { d.obs = String(d.obs ?? '').trim(); exigir(d.obs.length <= 500, 'A observação vai até 500 letras'); } }
   if (tabela === 'vendas' && 'status' in d) exigir(['pendente', 'paga', 'estornada'].includes(d.status), 'Status inválido');
   if (tabela === 'conexoes' && 'tipo' in d) exigir(['simulador', 'cloud', 'qr'].includes(d.tipo), 'Tipo inválido');
   if ('url' in d) { let u; try { u = new URL(d.url); } catch { /* inválido */ } exigir(u && ['http:', 'https:'].includes(u.protocol) && !u.username, 'O endereço precisa começar com http:// ou https://'); }
@@ -99,12 +102,16 @@ function validar(tabela, d) {
       if (['mensagem', 'pergunta'].includes(p.tipo)) exigir(String(p.texto ?? '').trim(), 'Tem mensagem vazia no fluxo');
       if (p.tipo === 'pergunta' && p.limite) exigir(Number(p.limite) >= 0 && Number(p.limite) <= 10080, 'O prazo da pergunta vai até 7 dias (10080 minutos)');
       if (p.tipo === 'cobrar') exigir(Number(p.produto_id) && String(p.texto ?? '').length <= 3500, 'Escolha o produto do link de pagamento');
+      if (p.desvios) exigir(p.tipo === 'cobrar' && Array.isArray(p.desvios) && p.desvios.length <= 40 && p.desvios.every((x) => Array.isArray(x) && x.length === 2 && x.every((y) => typeof y === 'string')), 'Desvios inválidos');
       if (p.tipo === 'item') exigir(/^[ri]\d+$/.test(p.ref ?? ''), 'Escolha o item da Biblioteca');
       if (p.antes) exigir(Number(p.antes) >= 0 && Number(p.antes) <= 3600, 'A espera antes de enviar vai até 1 hora (3600 segundos)');
+      for (const k of ['prox', 'entao', 'senao', 'semresposta']) exigir(p[k] == null || typeof p[k] === 'string', 'Ligação inválida entre os blocos');
+      if (p.tipo === 'espera' && p.ate) exigir(Number(p.ate) >= (Number(p.segundos) || 1) && Number(p.ate) <= 30 * 86400, 'Na espera, o “até” precisa ser maior que o começo e ir no máximo a 30 dias');
       if (p.tipo === 'venda') exigir(Number(p.produto_id), 'Escolha o produto do passo de venda');
-      if (p.tipo === 'midia') exigir(/^[0-9a-f-]{36}$/.test(p.arquivo_id ?? ''), 'Escolha o arquivo do passo de mídia');
+      if (['midia', 'figurinha'].includes(p.tipo)) exigir(/^[0-9a-f-]{36}$/.test(p.arquivo_id ?? ''), p.tipo === 'midia' ? 'Escolha o arquivo do passo de mídia' : 'Escolha a imagem da figurinha');
+      if (p.tipo === 'chave') exigir(String(p.chave ?? '').trim() && String(p.chave).length <= 140 && String(p.texto ?? '').trim(), 'Preencha a mensagem e a chave Pix');
     }
-    d.passos = JSON.stringify(d.passos);
+    exigir(!voltaSemPausa(d.passos), 'O fluxo dá uma volta sem nenhuma pergunta ou espera no caminho. Assim ele mandaria mensagens sem parar'); d.passos = JSON.stringify(d.passos);
   }
   return d;
 }
@@ -160,12 +167,13 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
       }
     } finally { buscandoFotos = false; if (n) avisar('conversas'); }
   }
-  const rastreio = criarRastreio(db, { buscar, agora, avisar, versao: process.env.GRAPH_VERSAO || 'v26.0' });
+  const contingencia = criarContingencia(db, { wa, pasta, agora, avisar, enviarZap: (...a) => enviarZap(...a) });
+  const rastreio = criarRastreio(db, { buscar, agora, avisar, numeroPara: contingencia.numeroPara, versao: process.env.GRAPH_VERSAO || 'v26.0' });
   const pagamentos = criarPagamentos(db, { buscar, agora, avisar, credenciais: chaves, endereco: () => um("SELECT valor FROM config WHERE chave='endereco_publico'")?.valor ?? '', certificado, comCertificado,
     aoPagar: (vendaId, produto, cliente, sck) => { vsl.vendeu(sck, vendaId); entregador.pagou(vendaId, produto, cliente); }, aoEstornar: (vendaId) => entregador.estornou(vendaId) });
   const pix = criarPix(db, { buscar, agora, avisar, chave: chavePix, aoGerar: (id) => recados.gerou(id), aoPagar: (vendaId, produto, cliente, conversaId) => { if (conversaId) motor.pararFluxos(conversaId); if (!entregador.falta() && entregador.pagou(vendaId, produto, cliente)) return; recados.pagou(vendaId); }, aoEstornar: (vendaId) => { entregador.estornou(vendaId); for (const v of db.prepare('SELECT v.id FROM conversas v JOIN vendas x ON x.contato_id=v.contato_id WHERE x.id=?').all(vendaId)) motor.pararFluxos(v.id); }, depoisDePagar: (venda, conversaId) => motor.pixPago(venda, conversaId) });
   const recados = criarRecados(db, { agora, avisar, correio, numero: (cid) => { const c = db.prepare('SELECT conexao_id FROM conversas WHERE id=?').get(cid ?? 0)?.conexao_id, n = c ? wa.estado(c).numero : null; return /^\d{8,15}$/.test(n ?? '') ? n : null; }, ...(mandarEmail ? { mandar: mandarEmail } : {}) });
-  const motor = criarMotor(db, { rastreio, pix, linkPagamento: pagamentos.link, canal: wa, lerArquivo, avisar, agora, buscar, versaoGraph: process.env.GRAPH_VERSAO || 'v26.0' });
+  const motor = criarMotor(db, { rastreio, pix, cobrindo: contingencia.cobrindo, linkPagamento: pagamentos.link, canal: wa, lerArquivo, avisar, agora, buscar, versaoGraph: process.env.GRAPH_VERSAO || 'v26.0' });
   const meta = criarMeta(db, { buscar, agora, avisar, versao: process.env.GRAPH_VERSAO || 'v26.0' });
   const um = (s, ...a) => db.prepare(s).get(...a);
   const todos = (s, ...a) => db.prepare(s).all(...a);
@@ -296,6 +304,21 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
       return { ok: true };
     }
     if (recurso === 'links' && m === 'GET') return rastreio.listar();
+    if (recurso === 'contingencia') {
+      if (m === 'GET') return contingencia.estado(eu.papel === 'admin');
+      if (idTxt === 'continuar') { // abre a mesma pessoa no número reserva; quem escreve é o atendente
+        const v = um('SELECT * FROM conversas WHERE id=?', Number(corpo.conversa_id) || 0); exigir(v, 'Conversa não encontrada', 404); const s = contingencia.substituto(v.conexao_id); exigir(s, 'Não há número reserva no ar para continuar esta conversa');
+        const nova = motor.acharConversa(v.contato_id, s); rodar("UPDATE conversas SET status='humano' WHERE id=?", nova.id); motor.pararFluxos(v.id); avisar('conversas'); return { id: nova.id };
+      }
+      soAdmin();
+      if (idTxt === 'copiar') { const r = await contingencia.copiar(); exigir(r.ok, `Não consegui copiar: ${r.erro}`); return r; }
+      if (idTxt === 'pasta') { try { await contingencia.pastaExtra(corpo.pasta); } catch (e) { throw new Falha(400, e.message); } if (String(corpo.pasta ?? '').trim()) contingencia.copiar().catch((e) => console.error('cópia de segurança:', e.message)); return { ok: true }; }
+      if (idTxt === 'reserva') {
+        const c = Number(corpo.conexao_id) || 0, r = Number(corpo.reserva_id) || null, qr = (x) => um("SELECT 1 FROM conexoes WHERE id=? AND tipo='qr'", x); exigir(qr(c) && (!r || (qr(r) && r !== c)), 'Escolha outro WhatsApp conectado por QR');
+        rodar('UPDATE conexoes SET reserva_id=? WHERE id=?', r, c); avisar('conexoes'); return { ok: true };
+      }
+      throw new Falha(404, 'Não encontrado');
+    }
     if (recurso === 'envios') {
       if (m === 'GET') return { ...entregador.estado(), ...recados.estado() }; soAdmin(); exigir(m === 'POST', 'Não encontrado', 404);
       try { if (idTxt === 'testar') await recados.testar(corpo.para); else await entregador.reenviar(id, corpo.para); } catch (e) { throw new Falha(400, e.message); } return { ok: true };
@@ -469,7 +492,7 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
       if (acao === 'qr' && m === 'GET') { soAdmin(); const e = wa.estado(id); return { ...e, qr: e.qr ? await QRCode.toDataURL(e.qr, { width: 300, margin: 2 }) : null }; }
       if (acao === 'ligar') { soAdmin(); exigir(x.tipo === 'qr', 'Esta conexão não usa QR'); exigir(x.ativo, 'Ligue a conexão em Editar'); await wa.ligar(id); return { ok: true }; }
       if (acao === 'agenda') { soAdmin(); try { await wa.agenda(id); } catch (e) { throw new Falha(400, e.message); } return { ok: true }; }
-      if (acao === 'sair') { soAdmin(); await wa.sair(id); return { ok: true }; }
+      if (acao === 'sair') { soAdmin(); await wa.sair(id); contingencia.saiu(id); return { ok: true }; }
       if (m === 'DELETE' && x.tipo === 'qr') { soAdmin(); await wa.sair(id); }
       if (m === 'PUT' && x.tipo === 'qr' && 'ativo' in corpo && !corpo.ativo) { soAdmin(); wa.desligar(id); }
       if (m === 'PUT' && 'tipo' in corpo) exigir(corpo.tipo === x.tipo, 'Para mudar o tipo, crie outra conexão');
@@ -650,19 +673,21 @@ export function criarApp({ banco, agora = Date.now, buscar = fetch, pasta = banc
   const entregador = criarEntregador(db, { agora, avisar, correio, endereco: publico, ...(mandarEmail ? { mandar: mandarEmail } : {}) }), vsl = criarVsl(db, { agora, avisar });
   const refazerGasto = () => { const c = meta.estado(); if (c.conectado && c.moeda !== 'BRL') { const a = meta.converter(); rodar('UPDATE meta_conta SET erro=? WHERE id=1', a); } };
   const cambio = criarCambio(db, { buscar, agora, avisar, aoMudar: refazerGasto });
-  const saidas = criarSaidas(db, { buscar, agora, avisar, aoVender: (v) => motor.vendeu(v), naVenda: (v) => rastreio.vendeu(v), enviarZap: async (conexaoId, numero, texto) => {
+  const saidas = criarSaidas(db, { buscar, agora, avisar, aoVender: (v) => motor.vendeu(v), naVenda: (v) => rastreio.vendeu(v), enviarZap: (x, ...a) => enviarZap(contingencia.usar(x), ...a) });
+  async function enviarZap(conexaoId, numero, texto) {
     if (!um('SELECT 1 FROM conexoes WHERE id=?', conexaoId)) throw new Error('A conexão de WhatsApp dos avisos não existe mais');
     rodar('INSERT OR IGNORE INTO contatos(nome,telefone,importado,nome_de,criado) VALUES(?,?,1,?,?)', 'Avisos de venda', numero, 'manual', agora());
     const r = await motor.enviar(motor.acharConversa(um('SELECT id FROM contatos WHERE telefone=?', numero).id, conexaoId).id, texto, 'sistema');
     if (r.erro) throw new Error(r.erro);
-  } });
-  const relogio = setInterval(() => { motor.girar(); pix.girar().catch((e) => console.error('pix:', e.message)); recados.girar().catch((e) => console.error('e-mails da compra:', e.message)); rastreio.girar().catch((e) => console.error('conversões:', e.message)); saidas.girar().catch((e) => console.error('saídas:', e.message)); entregador.girar().catch((e) => console.error('entrega:', e.message)); }, 1000), relogioMeta = setInterval(() => meta.conferir(), 60e3);
+  }
+  const relogioCopia = cambioSozinho ? setInterval(contingencia.copiaDoDia, 60e3) : null;
+  const relogio = setInterval(() => { try { contingencia.girar(); } catch (e) { console.error('contingência:', e.message); } motor.girar(); pix.girar().catch((e) => console.error('pix:', e.message)); recados.girar().catch((e) => console.error('e-mails da compra:', e.message)); rastreio.girar().catch((e) => console.error('conversões:', e.message)); saidas.girar().catch((e) => console.error('saídas:', e.message)); entregador.girar().catch((e) => console.error('entrega:', e.message)); }, 1000), relogioMeta = setInterval(() => meta.conferir(), 60e3);
   meta.conferir(); rastreio.limpar(); vsl.limpar(); const relogioLimpeza = setInterval(() => { rastreio.limpar(); vsl.limpar(); }, 6 * 3600e3);
   const relogioCambio = cambioSozinho ? setInterval(() => cambio.conferir(ouvintes.size > 0), 5e3) : null; if (cambioSozinho) cambio.conferir(true);
-  servidor.on('close', () => { clearInterval(relogio); clearInterval(relogioMeta); clearInterval(relogioCambio); clearInterval(relogioLimpeza); wa.fechar(); });
+  servidor.on('close', () => { clearInterval(relogio); clearInterval(relogioMeta); clearInterval(relogioCambio); clearInterval(relogioLimpeza); clearInterval(relogioCopia); wa.fechar(); });
   for (const x of todos("SELECT id FROM conexoes WHERE tipo='qr' AND ativo=1")) if (wa.temSessao(x.id)) wa.ligar(x.id);
   servidor.keepAliveTimeout = 65e3; // com o computador carregado, 5 s derrubava conexões paradas
-  return { servidor, motor, pix, recados, db, wa, meta, saidas, cambio, rastreio, pagamentos, entregador, vsl };
+  return { servidor, motor, pix, recados, db, wa, meta, saidas, cambio, rastreio, pagamentos, entregador, vsl, contingencia };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
