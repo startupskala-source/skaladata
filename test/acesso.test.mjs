@@ -15,3 +15,13 @@ test('admin@skala entra; trocar o acesso pede a senha atual, recusa senha fraca 
     assert.equal((await aparelho()('PUT', 'acesso', {})).codigo, 401);
   } finally { app.servidor.closeAllConnections(); app.servidor.close(); }
 });
+
+test('quem esqueceu a senha define outra no servidor, e ela vale na hora', async () => {
+  const { trocar } = await import('../nova-senha.mjs'); const app = criarApp({ banco: ':memory:' }); await new Promise((ok) => app.servidor.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${app.servidor.address().port}/api/`;
+  const post = async (c, b) => (await fetch(base + c, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).status;
+  try {
+    assert.match(trocar(app.db, 'uma-senha-longa', 'uma-senha-longa'), /dono/); await post('criar-dono', { nome: 'D', email: 'admin@skala', senha: 'esquecida-1' });
+    assert.match(trocar(app.db, 'curta', 'curta'), /10/); assert.match(trocar(app.db, 'Admin@Skala', 'Admin@Skala'), /igual/); assert.match(trocar(app.db, 'uma-senha-longa', 'outra-senha'), /não são iguais/);
+    assert.equal(trocar(app.db, 'uma-senha-longa', 'uma-senha-longa'), ''); assert.equal(await post('entrar', { email: 'admin@skala', senha: 'esquecida-1' }), 401); assert.equal(await post('entrar', { email: 'admin@skala', senha: 'uma-senha-longa' }), 200);
+  } finally { app.servidor.closeAllConnections(); app.servidor.close(); }
+});

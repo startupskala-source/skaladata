@@ -33,7 +33,7 @@ const TIPOS_PASSO = ['item', 'midia', 'figurinha', 'chave', 'mensagem', 'pergunt
 class Falha extends Error { constructor(codigo, msg) { super(msg); this.codigo = codigo; } }
 const exigir = (ok, msg, codigo = 400) => { if (!ok) throw new Falha(codigo, msg); };
 const hash = (t) => createHash('sha256').update(t).digest('hex');
-const cifrar = (senha, sal = randomBytes(16).toString('hex')) => `${sal}:${scryptSync(senha, sal, 64).toString('hex')}`;
+export const cifrar = (senha, sal = randomBytes(16).toString('hex')) => `${sal}:${scryptSync(senha, sal, 64).toString('hex')}`;
 const confere = (senha, salvo) => timingSafeEqual(Buffer.from(cifrar(senha, salvo.split(':')[0])), Buffer.from(salvo));
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const paragrafos = (t) => esc(t).split(/\n{2,}/).map((b) => (b.startsWith('## ') ? `<h2>${b.slice(3)}</h2>` : `<p>${b.replace(/\n/g, '<br>').replace(/https?:\/\/[^\s<&]+(?:&#38;[^\s<&]+)*/g, (l) => `<a href="${l}" rel="noopener">${l}</a>`)}</p>`)).join('');
