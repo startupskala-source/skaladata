@@ -323,12 +323,14 @@ export function criarMotor(db, { avisar = () => {}, buscar = fetch, agora = Date
       await continuar(esperando.id);
       return conversa.id;
     }
-    if (conversa.status === 'humano' || um("SELECT 1 FROM execucoes WHERE conversa_id=? AND estado='rodando'", conversa.id)) return conversa.id;
+    if (um("SELECT 1 FROM execucoes WHERE conversa_id=? AND estado='rodando'", conversa.id)) return conversa.id;
+    const comPessoa = conversa.status === 'humano'; // você assumiu: o robô só entra se o cliente mandar exatamente a palavra-chave
     // "uma vez por cliente": quem já passou pelo funil não recebe tudo de novo
     // número reserva no lugar do que caiu: atende com os fluxos dele, e quem parou no meio pode recomeçar por aqui
     const cobre = cobrindo(conexaoId), ativos = todos(`SELECT * FROM fluxos f WHERE ativo=1 AND (conexao_id IS NULL OR conexao_id=?${' OR conexao_id=?'.repeat(cobre.length)}) AND NOT(uma_vez=1 AND EXISTS(SELECT 1 FROM execucoes e JOIN conversas v ON v.id=e.conversa_id WHERE e.fluxo_id=f.id AND ${cobre.length ? 'v.id' : 'v.contato_id'}=?)) ORDER BY id`, conexaoId, ...cobre, cobre.length ? conversa.id : contato.id);
-    const fluxo = ativos.find((f) => f.gatilho === 'palavra' && casa(f.regra, texto, lista(f.palavras)))
-      ?? (primeira ? ativos.find((f) => f.gatilho === 'primeira') : null);
+    const fluxo = ativos.find((f) => f.gatilho === 'palavra' && (!comPessoa || f.regra === 'igual') && casa(f.regra, texto, lista(f.palavras)))
+      ?? (primeira && !comPessoa ? ativos.find((f) => f.gatilho === 'primeira') : null);
+    if (fluxo && comPessoa) rodar("UPDATE conversas SET status='aberta' WHERE id=?", conversa.id);
     if (fluxo) await iniciarFluxo(fluxo.id, conversa.id, fluxo.atraso);
     return conversa.id;
   }

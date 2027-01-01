@@ -57,3 +57,17 @@ test('quadro: converter e organizar um fluxo em lista', () => {
   assert.deepEqual(explicitar(q), q); assert.equal(alcancados(q, 'p').size, 5); arrumar(q);
   assert.equal(new Set(q.map((p) => `${p.x},${p.y}`)).size, 5, 'nenhum bloco em cima do outro'); assert.ok(q[1].x > q[0].x); assert.equal(saidasDe({ tipo: 'fim' }).length, 0); assert.deepEqual([3, 90, 3600, 86400].map(tempo), ['3 s', '1,5 min', '1 h', '1 d']);
 });
+
+test('com você na conversa, só a palavra-chave exata chama o robô, e responder pelo celular para ele de novo', async () => {
+  const s = await subir();
+  try {
+    const fluxo = (nome, palavras, regra, texto) => s.api('POST', 'fluxos', { nome, gatilho: 'palavra', palavras, regra, ativo: true, uma_vez: false, passos: [{ id: 'p', tipo: 'pergunta', texto, prox: 'x' }, m('x', `Fim ${nome}`)] });
+    assert.ok((await fluxo('exato', 'teste caju', 'igual', 'Começou')).id); assert.ok((await fluxo('solto', 'solyn', 'contem', 'Do Solyn')).id);
+    const v = await s.diz('bom dia'), cx = s.db.prepare('SELECT conexao_id c FROM conversas WHERE id=?').get(v).c, estado = () => s.db.prepare('SELECT status s FROM conversas WHERE id=?').get(v).s;
+    const celular = (texto, externoId) => s.motor.receber({ conexaoId: cx, telefone: '5511900000001', texto, deMim: true, externoId }), robo = async () => (await s.saiu(v)).filter((x) => /Começou|Solyn|Fim/.test(x));
+    await celular('manda a palavra', 'c1'); assert.equal(estado(), 'humano');
+    await s.diz('quero o solyn'); await s.diz('manda teste caju pra mim?'); assert.deepEqual(await robo(), [], 'conversa normal não chama o robô');
+    await s.diz('Teste Caju'); assert.deepEqual(await robo(), ['Começou']); assert.equal(estado(), 'aberta');
+    await celular('deixa comigo', 'c2'); await s.diz('sim'); assert.deepEqual(await robo(), ['Começou'], 'você respondeu: ele para');
+  } finally { s.fechar(); }
+});
